@@ -30,6 +30,8 @@ A major turning point came with the **Immigration and Nationality Act of 1965**,
 
 This growth accelerated from the **late 1990s onward**, fueled by the expansion of the technology industry and skilled-worker visa programs. Today, states such as California, Texas, New Jersey, New York, and Illinois are home to some of the country's largest Indian-American communities. These successive waves of migration have helped shape the community's geographic footprint, from the technology hubs of Silicon Valley to the established cultural enclaves of the New York metropolitan area.  
 
+According to the 2024 American Community Survey's five-year estimates, approximately **2.89 million** US residents were born in India, representing **6.10%** of the country's foreign-born population. While these figures capture the scale of immigration from India, the broader Asian Indian population also reflects the community's growth across generations.
+
 ## Across America: Where Indian-Americans Call Home
 
 ```{r}
@@ -58,7 +60,23 @@ However, the region's Indian-American identity extends well beyond New York City
 
 While New York leads in absolute population, San Jose presents a contrasting pattern. Indian-Americans account for **approximately 10.61%** of San Jose's metropolitan population, compared with **3.72%** in greater New York. This concentration may partly reflect Silicon Valley's technology-driven economy and its demand for skilled professionals.  
 
-Together, these patterns illustrate how different metropolitan areas can attract and sustain immigrant communities through a combination of economic opportunities, established social networks, and historical migration patterns.  
+Together, these patterns illustrate how different metropolitan areas can attract and sustain immigrant communities through a combination of economic opportunities, established social networks, and historical migration patterns.
+
+## Immigration and Community Settlement
+
+```{r}
+#| echo: false
+#| fig-width: 11
+#| fig-height: 8
+
+readRDS("figures/immigration_comparison.rds")
+```
+
+Country-of-birth data reveal a striking alignment between Indian immigration and the geographic distribution of the broader Indian-American community. **Approximately 52.3%** of India-born US residents live in just ten metropolitan areas, closely mirroring the **52.18%** concentration observed among residents identifying as Asian Indian.
+
+Although greater New York leads with **approximately 365,069** India-born residents, San Jose stands out for its relative concentration. India-born residents account for 17.76% of San Jose's foreign-born population, compared with 6.13% in greater New York.
+
+Across metropolitan areas with available estimates, the correlation between the Asian Indian and India-born shares of the local population is approximately **0.987**. This **strong** geographic alignment is consistent with the importance of established immigrant communities and migration networks, although the data cannot determine the direction of this relationship.
 
 ## A Closer Look at New York City. 
 
@@ -3030,6 +3048,8 @@ I have identified rimarily commercial areas as census tracts where more than 50%
 
 # Extra Credit: Creating Interactive Charts and Maps
 
+## Extra Credit 1
+
 1. Chart with the top 10 metropolitan areas with Indian-American Population
 
 ```{r}
@@ -3489,7 +3509,6 @@ interactive_nyc_widget <- girafe(
 interactive_nyc_widget
 ```
 
-
 Saving the Map:
 ```{r}
 # Step 1: Create a folder for saved visualizations
@@ -3532,8 +3551,7 @@ saveRDS(
 list.files("figures")
 ```
 
-
-Linked visual for Top 10 areas with largest Indian-American population with the USA Map:
+Linking visual for Top 10 areas with largest Indian-American population with the USA population distribution Map:
 
 ```{r}
 #| fig-width: 12
@@ -4011,8 +4029,560 @@ saveRDS(
 list.files("figures")
 ```
 
+## Extra Credit 2
+
+### Correlation between immigration and country of birth
+
+**Research question: How does the geographic distribution of immigrants from India compare with that of the broader Indian-American community?**
 
 
+1. Data Acquisition
+
+```{r}
+# Step 1: Loading required packages
+
+library(tidycensus)
+library(tidyverse)
+
+# Step 2: Cross-checking Census variable definitions
+
+acs_variables <- load_variables(
+  year = 2024,
+  dataset = "acs5",
+  cache = TRUE
+)
+
+acs_variables |>
+  filter(
+    name %in% c(
+      "B05006_001",
+      "B05006_060",
+      "B01003_001"
+    )
+  ) |>
+  select(name, label, concept) |>
+  print()
+
+
+# Step 3: Creating a directory for cached data
+
+dir.create("data", showWarnings = FALSE)
+
+# Step 4: Downloading metropolitan immigration data
+
+immigration_file <- "data/mp03_indian_immigration_cbsa.csv"
+
+if (file.exists(immigration_file)) {
+
+  indian_immigration_cbsa <- read_csv(
+    immigration_file,
+    col_types = cols(GEOID = col_character()),
+    show_col_types = FALSE
+  )
+
+} else {
+
+  indian_immigration_cbsa <- get_acs(
+    geography = "metropolitan statistical area/micropolitan statistical area",
+    variables = c(
+      foreign_born = "B05006_001",
+      india_born = "B05006_060",
+      total_pop = "B01003_001"
+    ),
+    year = 2024,
+    survey = "acs5",
+    output = "wide"
+  )
+
+  write_csv(
+    indian_immigration_cbsa,
+    immigration_file
+  )
+}
+
+# Step 5: Downloading national immigration data
+
+national_immigration_file <-
+  "data/mp03_indian_immigration_national.csv"
+
+if (file.exists(national_immigration_file)) {
+
+  indian_immigration_national <- read_csv(
+    national_immigration_file,
+    col_types = cols(GEOID = col_character()),
+    show_col_types = FALSE
+  )
+
+} else {
+
+  indian_immigration_national <- get_acs(
+    geography = "us",
+    variables = c(
+      foreign_born = "B05006_001",
+      india_born = "B05006_060",
+      total_pop = "B01003_001"
+    ),
+    year = 2024,
+    survey = "acs5",
+    output = "wide"
+  )
+
+  write_csv(
+    indian_immigration_national,
+    national_immigration_file
+  )
+}
+
+# Step 6: Validating the metropolitan data
+
+indian_immigration_cbsa |>
+  summarise(
+    total_cbsa = n(),
+    unique_cbsa = n_distinct(GEOID),
+    missing_india_born = sum(is.na(india_bornE)),
+    missing_foreign_born = sum(is.na(foreign_bornE)),
+    missing_total_population = sum(is.na(total_popE)),
+    invalid_population = sum(
+      india_bornE > foreign_bornE |
+        foreign_bornE > total_popE,
+      na.rm = TRUE
+    )
+  )
+
+# Step 7: Calculating national immigration statistics
+
+national_immigration_summary <- indian_immigration_national |>
+  transmute(
+    india_born_population = india_bornE,
+    total_foreign_born = foreign_bornE,
+    total_us_population = total_popE,
+
+    share_of_foreign_born =
+      india_bornE / foreign_bornE * 100,
+
+    share_of_us_population =
+      india_bornE / total_popE * 100
+  )
+
+national_immigration_summary
+
+# Step 8: Combining immigration data with existing Indian-American population data
+
+indian_immigration_analysis <- indian_cbsa |>
+  filter(str_detect(NAME, "Metro Area")) |>
+  mutate(GEOID = as.character(GEOID)) |>
+  left_join(
+    indian_immigration_cbsa |>
+      select(
+        GEOID,
+        india_bornE,
+        india_bornM,
+        foreign_bornE,
+        foreign_bornM,
+        total_popE
+      ),
+    by = "GEOID"
+  ) |>
+  mutate(
+    india_born_pct = if_else(
+      total_popE > 0,
+      india_bornE / total_popE * 100,
+      NA_real_
+    ),
+
+    india_share_of_immigrants = if_else(
+      foreign_bornE > 0,
+      india_bornE / foreign_bornE * 100,
+      NA_real_
+    ),
+
+    national_india_born_share =
+      india_bornE /
+      national_immigration_summary$india_born_population[1] *
+      100
+  )
+
+# Step 9: Validating the combined dataset
+
+indian_immigration_analysis |>
+  summarise(
+    total_metros = n(),
+    unique_metros = n_distinct(GEOID),
+    unmatched_metros = sum(is.na(india_bornE)),
+    population_mismatches = sum(
+      totalE != total_popE,
+      na.rm = TRUE
+    )
+  )
+
+# Step 10: Identifying the top 10 metropolitan areas by India-born population
+
+top_10_indian_immigration <- indian_immigration_analysis |>
+  filter(!is.na(india_bornE)) |>
+  arrange(desc(india_bornE)) |>
+  select(
+    NAME,
+    indianE,
+    india_bornE,
+    foreign_bornE,
+    india_born_pct,
+    india_share_of_immigrants,
+    national_india_born_share
+  ) |>
+  slice_head(n = 10)
+
+top_10_indian_immigration
+```
+
+
+Step 2: Identifying the missing metropolitan areas, confirm the Census variable definitions and examining the overall concentration of India-born residents.
+
+```{r}
+# Step 1: Confirming the Census variable definitions
+
+acs_variables |>
+  filter(
+    name %in% c(
+      "B05006_001",
+      "B05006_060",
+      "B01003_001"
+    )
+  ) |>
+  select(name, label, concept) |>
+  print(width = Inf)
+
+# Step 2: Identifying CBSAs with missing immigration data
+
+missing_immigration_cbsa <- indian_immigration_cbsa |>
+  filter(
+    is.na(india_bornE) |
+    is.na(foreign_bornE) |
+    is.na(total_popE)
+  ) |>
+  select(
+    GEOID,
+    NAME,
+    india_bornE,
+    foreign_bornE,
+    total_popE
+  )
+
+print(missing_immigration_cbsa, width = Inf)
+
+# Step 3: Identifying metropolitan areas with missing estimates
+
+missing_immigration_metros <- indian_immigration_analysis |>
+  filter(is.na(india_bornE)) |>
+  select(
+    GEOID,
+    NAME,
+    indianE,
+    totalE,
+    india_bornE
+  )
+
+print(missing_immigration_metros, width = Inf)
+
+
+# Step 4: Check for invalid population estimates
+
+indian_immigration_cbsa |>
+  summarise(
+    missing_total_population = sum(is.na(total_popE)),
+    negative_india_born = sum(india_bornE < 0, na.rm = TRUE),
+    invalid_india_born = sum(
+      india_bornE > foreign_bornE,
+      na.rm = TRUE
+    ),
+    invalid_foreign_born = sum(
+      foreign_bornE > total_popE,
+      na.rm = TRUE
+    )
+  ) |>
+  print(width = Inf)
+
+# Step 5: Calculating the combined national share of the top 10 metropolitan areas
+
+top_10_immigration_summary <- top_10_indian_immigration |>
+  summarise(
+    combined_india_born_population = sum(india_bornE),
+
+    combined_national_share =
+      sum(national_india_born_share),
+
+    remaining_national_share =
+      100 - combined_national_share
+  )
+
+print(top_10_immigration_summary, width = Inf)
+
+# Step 6: Examining the relationship between Asian Indian and India-born population counts
+
+immigration_correlation <- indian_immigration_analysis |>
+  summarise(
+    population_correlation = cor(
+      indianE,
+      india_bornE,
+      use = "complete.obs"
+    )
+  )
+
+immigration_correlation
+```
+
+
+3. Finding the Correlation 
+```{r}
+# Step 1: Comparing population count and percentage correlations
+
+immigration_correlation_comparison <- indian_immigration_analysis |>
+  summarise(
+    count_correlation = cor(
+      indianE,
+      india_bornE,
+      use = "complete.obs"
+    ),
+
+    percentage_correlation = cor(
+      indian_pct,
+      india_born_pct,
+      use = "complete.obs"
+    )
+  )
+
+immigration_correlation_comparison
+
+# Step 2: Identifying metropolitan areas with missing data
+
+missing_immigration_metros |>
+  print(n = Inf, width = Inf)
+
+# Step 3: Checking the combined national share of the top 10 metros
+
+top_10_immigration_summary |>
+  print(width = Inf)
+
+# Step 4: Confirming that there are no invalid estimates
+
+indian_immigration_cbsa |>
+  summarise(
+    missing_total_population = sum(is.na(total_popE)),
+
+    invalid_india_born = sum(
+      india_bornE > foreign_bornE,
+      na.rm = TRUE
+    ),
+
+    invalid_foreign_born = sum(
+      foreign_bornE > total_popE,
+      na.rm = TRUE
+    )
+  )
+```
+
+4. Creating the chart
+```{r}
+#| fig-width: 11
+#| fig-height: 8
+
+# Step 1: Excluding Puerto Rico from the immigration analysis
+
+indian_immigration_us <- indian_immigration_analysis |>
+  filter(
+    !str_detect(NAME, ", PR Metro Area$"),
+    !is.na(india_bornE)
+  )
+
+# Step 2: Preparing the top 10 metropolitan areas
+
+immigration_comparison_data <- indian_immigration_us |>
+  arrange(desc(india_bornE)) |>
+  slice_head(n = 10) |>
+  mutate(
+    Metro = str_remove(NAME, ",.*$"),
+    Metro = factor(
+      Metro,
+      levels = rev(Metro)
+    )
+  ) |>
+  select(
+    Metro,
+    indianE,
+    india_bornE
+  )
+
+# Step 3: Reshaping the data for a grouped bar chart
+
+immigration_comparison_long <- immigration_comparison_data |>
+  pivot_longer(
+    cols = c(indianE, india_bornE),
+    names_to = "Population_Type",
+    values_to = "Population"
+  ) |>
+  mutate(
+    Population_Type = recode(
+      Population_Type,
+      indianE = "Asian Indian population",
+      india_bornE = "India-born population"
+    ),
+
+    Population_Type = factor(
+      Population_Type,
+      levels = c(
+        "Asian Indian population",
+        "India-born population"
+      )
+    )
+  )
+
+
+# Step 4: Create the comparative bar chart
+
+immigration_comparison_chart <- ggplot(
+  immigration_comparison_long,
+  aes(
+    x = Population,
+    y = Metro,
+    fill = Population_Type
+  )
+) +
+
+  geom_col(
+    position = position_dodge(width = 0.8),
+    width = 0.7
+  ) +
+
+
+# Step 5: Adding population labels
+
+  geom_text(
+    aes(
+      label = scales::comma(Population)
+    ),
+    position = position_dodge(width = 0.8),
+    hjust = -0.1,
+    size = 3,
+    fontface = "bold"
+  ) +
+
+# Step 6: Applying the existing Viridis color scheme
+
+  scale_fill_manual(
+    values = c(
+      "Asian Indian population" = "#440154",
+      "India-born population" = "#26828E"
+    ),
+    name = NULL
+  ) +
+
+
+# Step 7: Formatting the population axis
+
+  scale_x_continuous(
+    labels = scales::comma,
+    expand = expansion(mult = c(0, 0.20))
+  ) +
+
+# Step 8: Adding titles and source information
+
+  labs(
+    title = "Indian Immigration and Community Settlement",
+
+    subtitle = paste0(
+      "Comparing Asian Indian and India-born populations ",
+      "across the 10 leading metropolitan areas by India-born population"
+    ),
+
+    x = "Population",
+
+    y = NULL,
+
+    caption = paste0(
+      "Source: US Census Bureau, 2024 ACS 5-year estimates ",
+      "(B02018 and B05006).\n",
+      "Asian Indian identity and country of birth are distinct, ",
+      "overlapping population measures."
+    )
+  ) +
+
+# Step 9: Formatting the visualization
+
+  theme_minimal() +
+
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 18
+    ),
+
+    plot.subtitle = element_text(
+      size = 11,
+      color = "grey40"
+    ),
+
+    axis.text.y = element_text(
+      size = 10
+    ),
+
+    axis.text.x = element_text(
+      size = 10
+    ),
+
+    axis.title = element_text(
+      size = 11
+    ),
+
+    legend.position = "top",
+
+    legend.text = element_text(
+      size = 10
+    ),
+
+    panel.grid.major.y = element_blank(),
+
+    panel.grid.minor = element_blank(),
+
+    plot.caption = element_text(
+      size = 9,
+      color = "grey40",
+      hjust = 0
+    ),
+
+    plot.margin = margin(15, 15, 15, 15)
+  )
+
+# Step 10: Displaying the visualization
+
+immigration_comparison_chart
+```
+
+6. Saving the chart:
+```{r}
+# Step 1: Create the figures folder
+
+dir.create("figures", showWarnings = FALSE)
+
+
+# Step 2: Save a high-resolution image
+
+ggsave(
+  filename = "figures/immigration_comparison.png",
+  plot = immigration_comparison_chart,
+  width = 11,
+  height = 8,
+  units = "in",
+  dpi = 300,
+  bg = "white"
+)
+
+
+# Step 3: Save the reusable R object
+
+saveRDS(
+  immigration_comparison_chart,
+  file = "figures/immigration_comparison.rds"
+)
+```
 
 # AI Usage Statement
 
