@@ -1,5 +1,4023 @@
 ---
-title: "Mini-Project Placeholder"
+title: "Mini-Project 03: Indian-American Community"
+author: "Naaz Parvaz"
+format:
+  html:
+    toc: true
+    toc-title: "On this page"
+    toc-location: right
+    toc-depth: 2
+    number-sections: true
+    code-fold: true
+    code-tools: true
 ---
 
-This is a placeholder for STA9750 Mini-Project 3. Check back soon for more!
+# The Indian-American Community: Mapping a Diaspora
+
+*From the streets of Queens to the technology hubs of Silicon Valley, exploring the geographic footprint of one of America's immigrant communities.*
+
+## A Community Across America
+
+From bustling Indian grocery stores and neighborhood restaurants to cultural festivals and places of worship, the Indian-American community has established a visible presence across the United States. However, its geographic distribution is far from uniform. While some metropolitan areas are home to hundreds of thousands of Indian-Americans, others stand out for the proportion of their population that identifies as Asian Indian. Exploring these settlement patterns provides an opportunity to understand how immigration, economic opportunities and cultural connections may have shaped the community.
+
+## From India to America
+
+The history of Indian immigration to the United States spans centuries, from isolated arrivals during the colonial era to modern waves of highly skilled migration. Today, Indian-Americans represent one of the country's largest and fastest-growing immigrant-origin communities.  
+
+The earliest Indian immigrants arrived during the **colonial period and late eighteenth century**, primarily as sailors, merchants, and servants. Around the turn of the twentieth century, a more substantial wave of immigration brought Sikh laborers from Punjab to the West Coast, where they worked in agriculture, lumber mills, and railroads. However, economic competition and racial hostility led to violent incidents, including the Bellingham riots of 1907 in Washington. Immigration restrictions intensified with the **Immigration Act of 1917**, which established the **Asiatic Barred Zone** and severely restricted immigration from India and much of Asia.  
+
+A major turning point came with the **Immigration and Nationality Act of 1965**, which abolished national-origin quotas and opened broader pathways for skilled workers and family reunification. The following decades saw a growing number of Indian students, physicians, engineers, and other professionals establish their lives in the United States.  
+
+This growth accelerated from the **late 1990s onward**, fueled by the expansion of the technology industry and skilled-worker visa programs. Today, states such as California, Texas, New Jersey, New York, and Illinois are home to some of the country's largest Indian-American communities. These successive waves of migration have helped shape the community's geographic footprint, from the technology hubs of Silicon Valley to the established cultural enclaves of the New York metropolitan area.  
+
+## Across America: Where Indian-Americans Call Home
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 6
+
+readRDS("figures/standalone_national_distribution.rds")
+```
+The geographic distribution of Indian-Americans across the United States reveals a community that is widespread yet concentrated around several major metropolitan centers. The **New York–Newark–Jersey City metropolitan area** is home to approximately **737,160** Indian-Americans, more than two and a half times that of Dallas–Fort Worth, which follows with **286,619** residents. Other major population centers include San Francisco–Oakland, Chicago, and San Jose, each home to more than **200,000** Indian-Americans.   
+
+
+```{r}
+#| echo: false
+#| fig-width: 12
+#| fig-height: 12
+
+readRDS("figures/linked_national_distribution.rds")
+```
+
+***But what makes the New York–Newark–Jersey City metropolitan area such a prominent destination?***  
+
+Beyond its sheer population size, New York has historically served as a major gateway for international migration. Its diverse economy, spanning finance, technology, healthcare, pharmaceuticals, and higher education, offers employment opportunities across a wide range of professional backgrounds. This is particularly relevant given the educational and professional profile of Indian immigrants. According to the Migration Policy Institute, **approximately 82%** of adult Indian immigrants held at least a bachelor's degree in 2024.  
+
+However, the region's Indian-American identity extends well beyond New York City itself. Interestingly, only **32.5%** of the metropolitan area's Indian-American population resides within the city's boundaries, with the remaining **67.5%** living elsewhere in the metropolitan region. New Jersey has emerged as a particularly important center of Indian-American settlement, with communities such as Edison, Iselin, and Jersey City's India Square developing into vibrant cultural and commercial hubs. The presence of established immigrant communities, religious institutions, culturally familiar businesses, and family networks may further encourage migration to these areas.  
+
+While New York leads in absolute population, San Jose presents a contrasting pattern. Indian-Americans account for **approximately 10.61%** of San Jose's metropolitan population, compared with **3.72%** in greater New York. This concentration may partly reflect Silicon Valley's technology-driven economy and its demand for skilled professionals.  
+
+Together, these patterns illustrate how different metropolitan areas can attract and sustain immigrant communities through a combination of economic opportunities, established social networks, and historical migration patterns.  
+
+## A Closer Look at New York City. 
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 9
+
+readRDS("figures/nyc_indian_population.rds")
+```
+
+Within **New York City** itself, **approximately 239,474** residents identify as Asian Indian, representing **2.82%** of the city's overall population. However, this relatively modest citywide share conceals significant geographic concentrations. **Queens** emerges as a particularly important center of Indian-American settlement, containing all five census tracts with the highest Indian-American population shares. In three of these tracts, Indian-Americans constitute more than half of the local population, with the highest concentration reaching **58.19%**.  
+
+Interestingly, Queens was not always the center of Indian-American life in New York City. Early Indian immigrants were primarily concentrated in Manhattan, but successive waves of immigration between the 1960s and 1990s gradually shifted the community's residential and cultural center toward Queens. Housing opportunities, public transportation, established immigrant networks, and the emergence of culturally familiar businesses may have contributed to this transition.  
+
+Over time, distinct cultural enclaves emerged across the borough. Jackson Heights developed into a prominent South Asian commercial hub during the 1970s and 1980s. By 1990, the commercial area along and around 74th Street was home to approximately 70 establishments, including restaurants, grocery stores, clothing retailers, and jewelry shops. Meanwhile, Richmond Hill became an important center of Punjabi and Sikh community life, alongside Indo-Caribbean communities with family origins in Guyana and Trinidad and Tobago. These neighborhoods reflect the diversity of migration experiences within the broader Indian-origin population.  
+
+The community's geographic distribution, however, continues to evolve. According to the Asian American Federation's 2025 profile, **Queens accounted for 57.1%** of the city's Indian population. Between 2018 and 2023, the Indian population in Queens declined by 11.8%, while Manhattan experienced an increase of 11%. These contrasting trends suggest that traditional centers of settlement are evolving alongside changing residential preferences and opportunities.  
+
+Ultimately, the geographic concentration of Indian-Americans in New York City reflects more than residential patterns. Ethnic businesses, religious institutions, family networks, and shared cultural spaces may help sustain communities across generations. These enclaves serve not only as places of residence but also as centers of cultural preservation, entrepreneurship, and belonging within one of the world's most diverse cities.  
+
+## Beyond the Numbers
+
+The geographic distribution of Indian-Americans reflects more than population statistics. It offers insight into how immigrant communities establish themselves, maintain cultural connections and build new opportunities. From the technology centers of California to the culturally diverse neighborhoods of Queens, the Indian-American experience illustrates how migration, economic opportunity and community networks can shape America's urban landscape.
+
+
+# Data Acquisition, Cleaning and Preparation
+
+## Load Required Packages
+
+```{r}
+library(tidycensus)
+library(tidyverse)
+library(sf)
+library(gt)
+library(ggiraph)
+library(patchwork)
+```
+
+## Identify the Indian-American Population Variable
+
+```{r}
+asian_variables <- load_variables(
+  year = 2024,
+  dataset = "acs5",
+  cache = TRUE
+)
+
+indian_variables <- asian_variables |>
+  filter(
+    str_detect(name, "^B02018_"),
+    str_detect(
+      label,
+      regex("Asian Indian", ignore_case = TRUE)
+    )
+  )
+
+indian_variables
+```
+
+## Task 1: Data Acquisition - CBSA Population Breakdown
+
+1. Download and Cache the Data
+
+```{r}
+# Create data folder
+dir.create("data", showWarnings = FALSE)
+
+# File path
+cbsa_file <- "data/mp03_indian_cbsa_5yr.csv"
+
+# Download only if file does not exist
+if (!file.exists(cbsa_file)) {
+
+  indian_cbsa <- get_acs(
+    geography = "cbsa",
+    variables = c(
+      indian = "B02018_021",
+      total = "B01003_001"
+    ),
+    year = 2024,
+    survey = "acs5",
+    output = "wide"
+  )
+
+  write_csv(indian_cbsa, cbsa_file)
+}
+
+# Read cached data
+indian_cbsa <- read_csv(
+  cbsa_file,
+  show_col_types = FALSE
+)
+```
+
+2. Check the Downloaded Data
+
+```{r}
+head(indian_cbsa)
+
+dim(indian_cbsa)
+
+names(indian_cbsa)
+
+sum(is.na(indian_cbsa$indianE))
+```
+
+3. Calculate Indian-American Population Percentage
+
+```{r}
+indian_cbsa <- indian_cbsa |>
+  mutate(
+    indian_pct = (indianE / totalE) * 100
+  )
+
+head(indian_cbsa)
+```
+
+4. Top 10 Metropolitan Areas by Indian-American Population
+
+```{r}
+top_10_indian_population <- indian_cbsa |>
+  filter(
+    str_detect(NAME, "Metro Area"),
+    !is.na(indianE)
+  ) |>
+  arrange(desc(indianE)) |>
+  select(
+    NAME,
+    indianE,
+    totalE,
+    indian_pct
+  ) |>
+  slice_head(n = 10)
+
+top_10_indian_population
+```
+
+5. Top 10 Metropolitan Areas by Indian-American Percentage
+
+```{r}
+top_10_indian_percentage <- indian_cbsa |>
+  filter(
+    str_detect(NAME, "Metro Area"),
+    totalE > 0,
+    !is.na(indian_pct)
+  ) |>
+  arrange(desc(indian_pct)) |>
+  select(
+    NAME,
+    indianE,
+    totalE,
+    indian_pct
+  ) |>
+  slice_head(n = 10)
+
+top_10_indian_percentage
+```
+
+
+## Task 2: Data Acquisition - NYC Tract Population Breakdown
+
+```{r}
+# Define the cache file
+nyc_tract_file <- "data/mp03_nyc_tracts.rds"
+
+# Download only if the file is missing
+if (!file.exists(nyc_tract_file)) {
+
+  nyc_tracts <- get_acs(
+    geography = "tract",
+    variables = c(
+      indian = "B02018_021",
+      total = "B01003_001"
+    ),
+    state = "NY",
+    county = c(
+      "Bronx",
+      "Kings",
+      "New York",
+      "Queens",
+      "Richmond"
+    ),
+    year = 2024,
+    survey = "acs5",
+    geometry = TRUE,
+    output = "wide"
+  )
+
+  saveRDS(nyc_tracts, nyc_tract_file)
+}
+
+# Read the cached geographic data
+nyc_tracts <- readRDS(nyc_tract_file)
+```
+
+Checking the data:
+
+```{r}
+dim(nyc_tracts)
+
+names(nyc_tracts)
+
+head(nyc_tracts)
+
+st_crs(nyc_tracts)
+```
+
+6. Calculate Indian-American population concentrations
+
+Calculating the population percentage:
+```{r}
+nyc_tracts <- nyc_tracts |>
+  mutate(
+    indian_pct = if_else(
+      totalE > 0,
+      (indianE / totalE) * 100,
+      NA_real_
+    )
+  )
+```
+
+
+Checking the results:
+```{r}
+nyc_tracts |>
+  st_drop_geometry() |>
+  select(NAME, indianE, totalE, indian_pct) |>
+  head(10)
+
+summary(nyc_tracts$indian_pct)
+```
+
+
+Identifying the top 10 census tracts:
+```{r}
+top_10_nyc_tracts <- nyc_tracts |>
+  st_drop_geometry() |>
+  filter(
+    totalE > 0,
+    !is.na(indian_pct)
+  ) |>
+  arrange(desc(indian_pct)) |>
+  select(
+    NAME,
+    indianE,
+    totalE,
+    indian_pct
+  ) |>
+  slice_head(n = 10)
+
+top_10_nyc_tracts
+```
+
+
+All 10 highest-percentage census tracts are in Queens. This is strong evidence of geographic concentration within NYC.
+
+The highest-ranked tract has an estimated Indian-American share of 58.19%, compared with a median of just 0.89% across tracts with valid percentages.
+
+The mean (2.95%) exceeds the median (0.89%), suggesting a right-skewed distribution: many tracts have relatively low percentages, while a smaller number have much higher concentrations.
+
+84 Missing values of 2,327 tracts.
+
+
+7. Creating first NYC concentration map
+```{r}
+library(ggplot2)
+library(scales)
+
+ggplot(nyc_tracts) +
+  geom_sf(
+    aes(fill = indian_pct),
+    color = NA
+  ) +
+  scale_fill_viridis_c(
+    option = "viridis",
+    direction = 1,
+    end = 0.9,
+    labels = label_percent(scale = 1),
+    na.value = "grey90",
+    name = "Asian Indian\npopulation share"
+  ) +
+  labs(
+    title = "Indian-American Population Concentration in NYC",
+    subtitle = "Share of census tract population, ACS 2020–2024",
+    caption = "Source: US Census Bureau, 2024 ACS 5-year estimates"
+  ) +
+  theme_void() +
+  theme(
+    plot.title = element_text(face = "bold", size = 15),
+    plot.subtitle = element_text(size = 11),
+    legend.position = "right"
+  )
+```
+
+## Task 3: Data Acquisition - NYC NTAs
+
+1. Creating the function
+```{r}
+
+load_nyc_nta <- function(nta_url) {
+
+  # 1. Create directory if it does not exist
+  dir.create(
+    "data/mp03",
+    recursive = TRUE,
+    showWarnings = FALSE
+  )
+
+  # Define file paths
+  zip_file <- "data/mp03/nyc_nta.zip"
+  unzip_dir <- "data/mp03/nyc_nta"
+
+  # 2. Download the data if it is not present
+  if (!file.exists(zip_file)) {
+    download.file(
+      url = nta_url,
+      destfile = zip_file,
+      mode = "wb"
+    )
+  }
+
+  # 3. Unzip the file
+  if (!dir.exists(unzip_dir) ||
+      length(list.files(
+        unzip_dir,
+        pattern = "\\.shp$",
+        recursive = TRUE
+      )) == 0) {
+
+    dir.create(
+      unzip_dir,
+      recursive = TRUE,
+      showWarnings = FALSE
+    )
+
+    unzip(
+      zipfile = zip_file,
+      exdir = unzip_dir
+    )
+  }
+
+  # 4. Locate and read the shapefile
+  shp_file <- list.files(
+    unzip_dir,
+    pattern = "\\.shp$",
+    recursive = TRUE,
+    full.names = TRUE
+  )
+
+  if (length(shp_file) != 1) {
+    stop("Expected exactly one shapefile.")
+  }
+
+  nta <- sf::st_read(
+    shp_file,
+    quiet = TRUE
+  )
+
+# 5. Keep only the necessary columns
+nta <- nta |>
+  select(
+    BoroCode,
+    BoroName,
+    CountyFIPS,
+    NTA2020,
+    NTAName,
+    geometry
+  )
+
+  # 6. Return the sf object
+  return(nta)
+}
+```
+
+
+2. Running the function
+```{r}
+
+nta_url <- "https://s-media.nyc.gov/agencies/dcp/assets/files/zip/data-tools/bytes/neighborhood-tabulation-areas/nynta2020_26d.zip"
+
+nyc_nta <- load_nyc_nta(nta_url)
+```
+
+3. Verifying Data
+```{r}
+
+nyc_nta <- load_nyc_nta(nta_url)
+
+# Verify the columns
+names(nyc_nta)
+
+# Check dimensions
+dim(nyc_nta)
+
+```
+
+
+262 Neighborhood Tabulation Areas
+6 Columns, including geometry
+
+
+## Task 4: Aggregate Tract Data to the NTA Level
+
+Checking coordinate systems:
+```{r}
+st_crs(nyc_tracts)
+
+st_crs(nyc_nta)
+```
+
+
+1. Aligning the coordinate systems:
+```{r}
+nyc_tracts_projected <- st_transform(
+  nyc_tracts,
+  crs = st_crs(nyc_nta)
+)
+```
+
+
+2. Spatially joining tracts to NTAs:
+```{r}
+nyc_tracts_nta <- st_join(
+  nyc_tracts_projected,
+  nyc_nta,
+  join = st_intersects,
+  largest = TRUE,
+  left = TRUE
+)
+```
+
+
+3. Aggregating the population counts:
+```{r}
+
+nta_population <- nyc_tracts_nta |>
+  st_drop_geometry() |>
+  filter(!is.na(NTA2020)) |>
+  group_by(NTA2020) |>
+  summarise(
+    indian_population = sum(indianE, na.rm = TRUE),
+    total_population = sum(totalE, na.rm = TRUE),
+    tract_count = n(),
+    .groups = "drop"
+  ) |>
+  mutate(
+    indian_pct = if_else(
+      total_population > 0,
+      (indian_population / total_population) * 100,
+      NA_real_
+    )
+  )
+
+```
+
+4. Reconnecting the NTA geometry:
+```{r}
+nyc_nta_population <- nyc_nta |>
+  left_join(
+    nta_population,
+    by = "NTA2020"
+  )
+```
+
+5. Verifying the results:
+```{r}
+
+# Check dimensions
+dim(nyc_nta_population)
+
+# Check column names
+names(nyc_nta_population)
+
+# Check whether geometry was preserved
+class(nyc_nta_population)
+
+# Count neighborhoods without population data
+sum(is.na(nyc_nta_population$indian_population))
+
+# View the first few rows
+nyc_nta_population |>
+  st_drop_geometry() |>
+  head()
+```
+
+Verifying that all 262 neighborhoods are represented:
+```{r}
+
+# Number of neighborhoods and columns
+dim(nyc_nta_population)
+
+# Check whether the result is an sf object
+inherits(nyc_nta_population, "sf")
+
+# Count neighborhoods without matched population data
+sum(is.na(nyc_nta_population$indian_population))
+
+# Check how many census tracts were matched
+nyc_tracts_nta |>
+  st_drop_geometry() |>
+  summarise(
+    total_tracts = n(),
+    matched_tracts = sum(!is.na(NTA2020)),
+    unmatched_tracts = sum(is.na(NTA2020))
+  )
+
+```
+
+Spatial join results indicate:
+2,327 Total census tracts
+2,324 Matched to NTAs
+3 Unmatched
+
+99.87% of census tracts successfully matched to an NTA.
+
+
+1. Inspecting unmatched census tracts:
+```{r}
+
+unmatched_tracts <- nyc_tracts_nta |>
+  st_drop_geometry() |>
+  filter(is.na(NTA2020)) |>
+  select(
+    GEOID,
+    NAME,
+    indianE,
+    totalE
+  )
+
+unmatched_tracts
+```
+The three unmatched census tracts all have zero population, so excluding them does not affect our population totals.
+
+2. Checking the population totals:
+```{r}
+# Original census tract totals
+nyc_tracts |>
+  st_drop_geometry() |>
+  summarise(
+    indian_population = sum(indianE, na.rm = TRUE),
+    total_population = sum(totalE, na.rm = TRUE)
+  )
+
+# Aggregated NTA totals
+nta_population |>
+  summarise(
+    indian_population = sum(indian_population, na.rm = TRUE),
+    total_population = sum(total_population, na.rm = TRUE)
+  )
+```
+The reported aggregated totals are 239,474 Indian-American residents and 8,483,844 total residents.
+
+3. Comparing the original and aggregated population totals:
+```{r}
+tibble(
+  population = c("Indian-American", "Total NYC"),
+  original = c(
+    sum(nyc_tracts$indianE, na.rm = TRUE),
+    sum(nyc_tracts$totalE, na.rm = TRUE)
+  ),
+  aggregated = c(
+    sum(nta_population$indian_population, na.rm = TRUE),
+    sum(nta_population$total_population, na.rm = TRUE)
+  )
+) |>
+  mutate(
+    difference = original - aggregated
+  )
+```
+Both population totals match exactly. This confirms that:
+1. The spatial join successfully assigned all populated census tracts to NTAs.
+2. No population counts were lost or duplicated during aggregation.
+3. The NTA-level population totals are consistent with the original census tract data.
+4. We reconnected the aggregated data to the NTA geometry, as your professor requested.
+
+One important distinction is that this verifies that the aggregation is internally consistent. The neighborhood estimates are still approximate because we're assigning each tract's entire population to its largest-overlapping NTA.
+
+
+## Task 5 — Download NYC PLUTO data using an API
+
+1. Downloading the function:
+```{r}
+download_pluto <- function(
+    api_url,
+    cache_file = "data/mp03_pluto.csv",
+    batch_size = 5000
+) {
+
+  # 1. Use cached data if available
+  if (file.exists(cache_file)) {
+    message("Loading PLUTO data from cache...")
+    return(readr::read_csv(cache_file, show_col_types = FALSE))
+  }
+
+  # 2. Prepare to download in batches
+  dir.create(dirname(cache_file),
+             recursive = TRUE,
+             showWarnings = FALSE)
+
+  batches <- list()
+  offset <- 0
+
+  repeat {
+
+    # Construct the API URL for this batch
+    request_url <- paste0(
+      api_url,
+      "?$limit=", batch_size,
+      "&$offset=", offset,
+      "&$order=:id"
+    )
+
+    message("Downloading rows starting at offset ", offset)
+
+    # Download one batch
+    batch <- readr::read_csv(
+      request_url,
+      show_col_types = FALSE,
+      col_types = readr::cols(.default = "c")
+    )
+
+    # Stop when the API returns no rows
+    if (nrow(batch) == 0) {
+      break
+    }
+
+    # Store this batch
+    batches[[length(batches) + 1]] <- batch
+
+    # Stop when the final batch is smaller
+    # than the requested batch size
+    if (nrow(batch) < batch_size) {
+      break
+    }
+
+    # Move to the next batch
+    offset <- offset + batch_size
+
+    # Brief pause to avoid overwhelming the API
+    Sys.sleep(0.2)
+  }
+
+  # 3. Combine all downloaded batches
+  if (length(batches) == 0) {
+    stop("No PLUTO data was downloaded.")
+  }
+
+  pluto <- dplyr::bind_rows(batches)
+
+  # 4. Save the complete dataset
+  readr::write_csv(pluto, cache_file)
+
+  message("Download complete: ", nrow(pluto), " rows.")
+
+  return(pluto)
+}
+```
+
+2. Calling the function:
+```{r}
+
+download_pluto <- function(
+    api_url,
+    cache_file = "data/mp03_pluto.csv",
+    batch_size = 5000,
+    max_retries = 5
+) {
+
+  # 1. Load completed dataset if it exists
+  if (file.exists(cache_file)) {
+    message("Loading PLUTO data from cache...")
+    return(readr::read_csv(
+      cache_file,
+      show_col_types = FALSE,
+      col_types = readr::cols(.default = "c")
+    ))
+  }
+
+  # 2. Create a folder for downloaded batches
+  batch_dir <- "data/mp03_pluto_batches"
+
+  dir.create(
+    batch_dir,
+    recursive = TRUE,
+    showWarnings = FALSE
+  )
+
+  offset <- 0
+
+  repeat {
+
+    batch_file <- file.path(
+      batch_dir,
+      paste0("batch_", offset, ".csv")
+    )
+
+    # Use a previously downloaded batch if available
+    if (file.exists(batch_file)) {
+
+      batch <- readr::read_csv(
+        batch_file,
+        show_col_types = FALSE,
+        col_types = readr::cols(.default = "c")
+      )
+
+      message("Using saved batch at offset ", offset)
+
+    } else {
+
+      request_url <- paste0(
+  api_url,
+  "?$limit=", batch_size,
+  "&$offset=", format(offset, scientific = FALSE, trim = TRUE),
+  "&$order=:id"
+)
+
+
+      batch <- NULL
+
+      # Retry failed API requests
+      for (attempt in seq_len(max_retries)) {
+
+        message(
+          "Downloading offset ", offset,
+          " (attempt ", attempt, ")"
+        )
+
+        batch <- tryCatch(
+          readr::read_csv(
+            request_url,
+            show_col_types = FALSE,
+            col_types = readr::cols(.default = "c")
+          ),
+          error = function(e) {
+            message("Request failed: ", conditionMessage(e))
+            NULL
+          }
+        )
+
+        if (!is.null(batch)) {
+          break
+        }
+
+        Sys.sleep(attempt * 2)
+      }
+
+      if (is.null(batch)) {
+        stop(
+          "Download failed at offset ", offset,
+          ". Run the function again to resume."
+        )
+      }
+
+      # Save each successful batch
+      readr::write_csv(batch, batch_file)
+    }
+
+    # End of dataset
+    if (nrow(batch) < batch_size) {
+      break
+    }
+
+    offset <- offset + batch_size
+
+    Sys.sleep(0.5)
+  }
+
+  # 3. Combine saved batches in offset order
+  batch_files <- list.files(
+    batch_dir,
+    pattern = "^batch_[0-9]+\\.csv$",
+    full.names = TRUE
+  )
+
+  offsets <- as.numeric(
+    sub("batch_([0-9]+)\\.csv", "\\1", basename(batch_files))
+  )
+
+  batch_files <- batch_files[order(offsets)]
+
+  batches <- lapply(
+    batch_files,
+    function(file) {
+      readr::read_csv(
+        file,
+        show_col_types = FALSE,
+        col_types = readr::cols(.default = "c")
+      )
+    }
+  )
+
+  pluto <- dplyr::bind_rows(batches)
+
+  # 4. Save the complete dataset
+  dir.create(
+    dirname(cache_file),
+    recursive = TRUE,
+    showWarnings = FALSE
+  )
+
+  readr::write_csv(pluto, cache_file)
+
+  message("Download complete: ", nrow(pluto), " rows.")
+
+  return(pluto)
+}
+
+```
+
+
+3. Verifying the downloaded dataset:
+
+```{r}
+pluto <- download_pluto(pluto_url)
+```
+
+```{r}
+# Checking dimensions
+dim(pluto)
+
+# Confirming the CSV exists
+file.exists("data/mp03_pluto.csv")
+
+# Checking available columns
+names(pluto)
+
+# Checking for duplicate IDs, if an ID column exists
+if ("id" %in% names(pluto)) {
+  sum(duplicated(pluto$id))
+}
+```
+
+
+```{r}
+# Counting duplicate BBL values
+sum(duplicated(pluto$bbl))
+
+# Counting missing BBL values
+sum(is.na(pluto$bbl) | pluto$bbl == "")
+```
+
+
+
+
+```{r}
+
+# Checking the current working directory
+getwd()
+
+# Finding PLUTO files in the project
+list.files(
+  path = ".",
+  pattern = "pluto.*\\.csv$",
+  recursive = TRUE,
+  full.names = TRUE,
+  ignore.case = TRUE
+)
+
+# Checking the data folder
+list.files("data", pattern = "pluto", ignore.case = TRUE)
+
+```
+
+```{r}
+pluto_check <- readr::read_csv(
+  "data/mp03_pluto.csv",
+  show_col_types = FALSE,
+  col_types = readr::cols(.default = "c")
+)
+
+dim(pluto_check)
+```
+
+```{r}
+# Comparing dimensions
+dim(pluto)
+dim(pluto_check)
+
+# Comparing number of column names
+length(names(pluto))
+length(names(pluto_check))
+
+# Checking whether column names match exactly
+identical(names(pluto), names(pluto_check))
+```
+```{r}
+# Duplicating names in original dataset
+names(pluto)[duplicated(names(pluto))]
+
+# Duplicating names in saved CSV
+names(pluto_check)[duplicated(names(pluto_check))]
+```
+
+
+# Data Integration and Initial Exploration
+
+## Task 6: Exploratory Data Analysis
+
+1. Which NYC census tract has the most office floor area in NYC?
+
+```{r}
+# Step 1: Preparing the PLUTO data
+# Converting office area to numeric and replace missing values with 0
+
+pluto_office <- pluto |>
+  mutate(
+    officearea = as.numeric(officearea),
+    officearea = replace_na(officearea, 0)
+  ) |>
+  filter(
+    !is.na(bct2020),
+    bct2020 != ""
+  )
+
+# Step 2: Calculating total office area for each census tract
+# Grouping properties by tract and sum their office floor areas
+
+office_by_tract <- pluto_office |>
+  group_by(bct2020) |>
+  summarise(
+    total_office_area = sum(officearea),
+    property_count = n(),
+    .groups = "drop"
+  ) |>
+  arrange(desc(total_office_area))
+
+# Step 3: Displaying the top 10 census tracts
+
+office_by_tract |>
+  slice_head(n = 10)
+
+# Step 4: Inspecting the format of PLUTO census tract identifiers
+# This will help match them with Census GEOIDs later
+
+pluto |>
+  select(borough, bct2020, officearea) |>
+  filter(
+    !is.na(bct2020),
+    bct2020 != ""
+  ) |>
+  head(10)
+
+# Step 5: Checking the length of census tract identifiers
+
+table(nchar(office_by_tract$bct2020))
+```
+
+```{r}
+
+# Step 1: Createing a lookup for NYC borough and county codes
+
+borough_codes <- c(
+  "1" = "061",  # Manhattan
+  "2" = "005",  # Bronx
+  "3" = "047",  # Brooklyn
+  "4" = "081",  # Queens
+  "5" = "085"   # Staten Island
+)
+
+# Step 2: Converting PLUTO's bct2020 into Census GEOID
+
+office_by_tract <- office_by_tract |>
+  mutate(
+    borough_code = substr(bct2020, 1, 1),
+    tract_code = substr(bct2020, 2, 7),
+    GEOID = paste0(
+      "36",
+      borough_codes[borough_code],
+      tract_code
+    )
+  )
+
+# Step 3: Joining with census tract names
+
+office_by_tract <- office_by_tract |>
+  left_join(
+    nyc_tracts |>
+      st_drop_geometry() |>
+      select(GEOID, NAME),
+    by = "GEOID"
+  )
+
+# Step 4: Displaying the top 10 census tracts
+
+office_by_tract |>
+  select(
+    NAME,
+    GEOID,
+    total_office_area,
+    property_count
+  ) |>
+  slice_head(n = 10)
+
+# Step 5: Checking whether all tract names matched
+
+sum(is.na(office_by_tract$NAME))
+```
+
+**Census Tract 9, Manhattan has the most office floor area of 18,354,103 sq. ft. in NYC and includes 102 properties.**
+
+
+2. Which NYC NTA has the most residential units?
+
+```{r}
+
+# Step 1: Preparing the PLUTO data
+# Converting residential units and coordinates to numeric
+
+pluto_residential <- pluto |>
+  mutate(
+    unitsres = as.numeric(unitsres),
+    latitude = as.numeric(latitude),
+    longitude = as.numeric(longitude),
+    unitsres = replace_na(unitsres, 0)
+  ) |>
+  filter(
+    !is.na(latitude),
+    !is.na(longitude),
+    latitude != 0,
+    longitude != 0
+  )
+
+# Step 2: Converting properties into spatial points
+# Latitude and longitude use WGS84 (EPSG:4326)
+
+pluto_residential_sf <- st_as_sf(
+  pluto_residential,
+  coords = c("longitude", "latitude"),
+  crs = 4326
+)
+
+# Step 3: Transforming coordinates to match the NTA boundaries
+
+pluto_residential_sf <- st_transform(
+  pluto_residential_sf,
+  st_crs(nyc_nta)
+)
+
+# Step 4: Matching each property to its NTA
+
+pluto_residential_nta <- st_join(
+  pluto_residential_sf,
+  nyc_nta |>
+    select(NTA2020, NTAName),
+  join = st_within,
+  left = TRUE
+)
+
+# Step 5: Calculating residential units by NTA
+
+residential_by_nta <- pluto_residential_nta |>
+  st_drop_geometry() |>
+  filter(!is.na(NTA2020)) |>
+  group_by(NTA2020, NTAName) |>
+  summarise(
+    total_residential_units = sum(unitsres, na.rm = TRUE),
+    property_count = n(),
+    .groups = "drop"
+  ) |>
+  arrange(desc(total_residential_units))
+
+# Step 6: Displaying the top 5 NTAs
+
+residential_by_nta |>
+  slice_head(n = 5)
+
+# Step 7: Checking the number of unmatched properties
+
+sum(is.na(pluto_residential_nta$NTA2020))
+
+# Step 8: Checking how many residential units were excluded because their properties could not be matched to an NTA
+
+pluto_residential_nta |>
+  st_drop_geometry() |>
+  filter(is.na(NTA2020)) |>
+  summarise(
+    unmatched_residential_units = sum(unitsres, na.rm = TRUE)
+  )
+```
+
+
+```{r}
+residential_by_nta |>
+  slice_head(n = 5) |>
+  select(
+    Neighborhood = NTAName,
+    `Residential Units` = total_residential_units,
+    Properties = property_count
+  ) |>
+  gt() |>
+  fmt_number(
+    columns = c(`Residential Units`, Properties),
+    decimals = 0
+  ) |>
+  tab_header(
+    title = md("**NYC Neighborhoods with the Most Residential Units**"),
+    subtitle = md("*Top 10 NTAs based on PLUTO data*")
+  )
+```
+
+**Upper East Side–Lenox Hill–Roosevelt Island (MN0801) in Manhattan has the most residential units in NYC, with 57,814 units across 1,329 properties.**
+
+
+**The NYC NTA with the most residential units is `r residential_by_nta$NTAName[1]`, with `r scales::comma(residential_by_nta$total_residential_units[1])` residential units.**
+
+
+3. Which NYC census tract has the highest population density, measured as population per square foot of residential space? Do your answers change if you measure by population per residential unit?
+
+```{r}
+# Step 1: Preparing PLUTO housing data
+
+pluto_housing <- pluto |>
+  select(bct2020, resarea, unitsres) |>
+  mutate(
+    resarea = as.numeric(resarea),
+    unitsres = as.numeric(unitsres)
+  ) |>
+  filter(
+    !is.na(bct2020),
+    bct2020 != ""
+  )
+
+# Step 2: Converting PLUTO tract identifiers to Census GEOIDs and reusing borough_codes from Question 1
+
+pluto_housing <- pluto_housing |>
+  mutate(
+    borough_code = substr(bct2020, 1, 1),
+    tract_code = substr(bct2020, 2, 7),
+    GEOID = paste0(
+      "36",
+      borough_codes[borough_code],
+      tract_code
+    )
+  )
+
+# Step 3: Aggregating residential area and units by census tract
+
+housing_by_tract <- pluto_housing |>
+  group_by(GEOID) |>
+  summarise(
+    total_residential_area = sum(resarea, na.rm = TRUE),
+    total_residential_units = sum(unitsres, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Step 4: Joining housing data with census population data
+
+tract_housing_population <- nyc_tracts |>
+  st_drop_geometry() |>
+  select(GEOID, NAME, totalE) |>
+  left_join(
+    housing_by_tract,
+    by = "GEOID"
+  )
+
+# Step 5: Calculating both population density measures
+# Avoid dividing by zero
+
+tract_housing_population <- tract_housing_population |>
+  mutate(
+    population_per_sqft = if_else(
+      total_residential_area > 0,
+      totalE / total_residential_area,
+      NA_real_
+    ),
+    population_per_unit = if_else(
+      total_residential_units > 0,
+      totalE / total_residential_units,
+      NA_real_
+    )
+  )
+
+# Step 6: Identifying the top 5 tracts by population per square foot
+
+top_density_sqft <- tract_housing_population |>
+  filter(
+    totalE > 0,
+    !is.na(population_per_sqft)
+  ) |>
+  arrange(desc(population_per_sqft)) |>
+  slice_head(n = 5)
+
+top_density_sqft |>
+  select(
+    NAME,
+    totalE,
+    total_residential_area,
+    population_per_sqft
+  )
+
+# Step 7: Identifying the top 5 tracts by population per residential unit
+
+top_density_unit <- tract_housing_population |>
+  filter(
+    totalE > 0,
+    !is.na(population_per_unit)
+  ) |>
+  arrange(desc(population_per_unit)) |>
+  slice_head(n = 5)
+
+top_density_unit |>
+  select(
+    NAME,
+    totalE,
+    total_residential_units,
+    population_per_unit
+  )
+
+# Step 8: Checking whether the highest-ranked tract is the same
+
+top_density_sqft$GEOID[1] == top_density_unit$GEOID[1]
+
+# Step 9: Verifying the data coverage
+
+tract_housing_population |>
+  summarise(
+    total_tracts = n(),
+    unmatched_tracts = sum(is.na(total_residential_area)),
+    missing_density_sqft = sum(is.na(population_per_sqft)),
+    missing_density_unit = sum(is.na(population_per_unit))
+  )
+
+# Step 10: Investigating properties in the highest-ranked tracts
+
+unusual_tracts <- pluto |>
+  select(
+    bct2020,
+    address,
+    bldgclass,
+    landuse,
+    bldgarea,
+    resarea,
+    unitsres
+  ) |>
+  mutate(
+    GEOID = paste0(
+      "36",
+      borough_codes[substr(bct2020, 1, 1)],
+      substr(bct2020, 2, 7)
+    )
+  ) |>
+  filter(
+    GEOID %in% c(
+      top_density_sqft$GEOID[1],
+      top_density_unit$GEOID[1]
+    )
+  ) |>
+  mutate(
+    bldgarea = as.numeric(bldgarea),
+    resarea = as.numeric(resarea),
+    unitsres = as.numeric(unitsres)
+  )
+
+# Step 11: Examining the 10 largest properties in each tract
+
+unusual_tracts |>
+  group_by(GEOID) |>
+  slice_max(
+    order_by = bldgarea,
+    n = 10,
+    with_ties = FALSE
+  ) |>
+  ungroup()
+
+# Step 12: Summarising the properties by building classification
+
+unusual_tract_summary <- unusual_tracts |>
+  group_by(GEOID, bldgclass, landuse) |>
+  summarise(
+    property_count = n(),
+    total_building_area = sum(bldgarea, na.rm = TRUE),
+    total_residential_area = sum(resarea, na.rm = TRUE),
+    total_residential_units = sum(unitsres, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(GEOID, desc(total_building_area))
+
+unusual_tract_summary
+
+# Step 13: Checking for the impact of missing density values
+
+density_coverage <- tract_housing_population |>
+  filter(
+    is.na(population_per_sqft) |
+    is.na(population_per_unit)
+  ) |>
+  summarise(
+    affected_tracts = n(),
+    populated_tracts = sum(totalE > 0, na.rm = TRUE),
+    zero_population_tracts = sum(totalE == 0, na.rm = TRUE),
+    affected_population = sum(totalE, na.rm = TRUE),
+    affected_population_pct = affected_population /
+      sum(nyc_tracts$totalE, na.rm = TRUE) * 100
+  )
+
+density_coverage
+```
+
+```{r}
+# Step 1: Combining the highest-ranked tracts into one table
+
+density_comparison <- tibble(
+  Measure = c(
+    "Population per sq. ft.",
+    "Population per residential unit"
+  ),
+  Census_Tract = c(
+    top_density_sqft$NAME[1],
+    top_density_unit$NAME[1]
+  ),
+  Population = c(
+    top_density_sqft$totalE[1],
+    top_density_unit$totalE[1]
+  ),
+  Density = c(
+    top_density_sqft$population_per_sqft[1],
+    top_density_unit$population_per_unit[1]
+  )
+)
+
+# Step 2: Creating the table
+
+density_comparison |>
+  gt() |>
+  tab_header(
+    title = md("**Highest Population Density in NYC**"),
+    subtitle = md("*Comparison of residential area and unit-based measures*")
+  ) |>
+  cols_label(
+    Census_Tract = "Census Tract",
+    Density = "Density Value"
+  ) |>
+  fmt_number(
+    columns = Population,
+    decimals = 0
+  ) |>
+  fmt_number(
+    columns = Density,
+    rows = 1,
+    decimals = 4
+  ) |>
+  fmt_number(
+    columns = Density,
+    rows = 2,
+    decimals = 0
+  ) 
+```
+
+`r top_density_sqft$NAME[1]` has the highest population density, with `r round(top_density_sqft$population_per_sqft[1], 2)` people per square foot of residential space. However, when measured by population per residential unit, the answer changes to `r top_density_unit$NAME[1]`, with `r round(top_density_unit$population_per_unit[1], 2)` people per residential unit. Further investigation suggests that these unusually high values may be attributed to incomplete residential floor area records and the presence of institutional facilities, such as detention centers, that are not classified as conventional residential housing in PLUTO. Therefore, these results may not accurately reflect actual residential overcrowding. Additionally, only `r round(density_coverage$affected_population_pct, 2)`% of NYC's population lives in census tracts where at least one of the two density measures could not be calculated.
+
+
+
+4. What 5 metro areas, other than NYC, have the largest share of population that identify with your ancestry of interest?
+
+
+```{r}
+# Step 1: Identifying the New York metropolitan area
+
+indian_cbsa |>
+  filter(str_detect(NAME, "^New York-Newark"))
+
+# Step 2: Keeping metropolitan areas and exclude the NYC metro area
+# Removing observations with missing or invalid population values
+
+indian_metros <- indian_cbsa |>
+  filter(
+    str_detect(NAME, "Metro Area"),
+    !str_detect(NAME, "^New York-Newark"),
+    !is.na(indianE),
+    !is.na(totalE),
+    totalE > 0
+  )
+
+# Step 3: Calculating Indian-American population share
+
+indian_metros <- indian_metros |>
+  mutate(
+    indian_pct = (indianE / totalE) * 100
+  )
+
+# Step 4: Identifying the top 5 metropolitan areas
+
+top_5_indian_metros <- indian_metros |>
+  arrange(desc(indian_pct)) |>
+  select(
+    GEOID,
+    NAME,
+    indianE,
+    totalE,
+    indian_pct
+  ) |>
+  slice_head(n = 5)
+
+top_5_indian_metros
+
+# Step 5: Examining the distribution of population shares
+
+indian_metros |>
+  summarise(
+    total_metro_areas = n(),
+    mean_percentage = mean(indian_pct),
+    median_percentage = median(indian_pct),
+    minimum_percentage = min(indian_pct),
+    maximum_percentage = max(indian_pct)
+  )
+
+# Step 6: Verifying that the NYC metro area was excluded
+
+sum(str_detect(indian_metros$NAME, "^New York-Newark"))
+
+```
+```{r}
+
+# Step 1: Preparing metropolitan area names for the chart
+
+top_5_indian_metros |>
+  mutate(
+    metro_name = str_remove(NAME, " Metro Area$"),
+    metro_name = reorder(metro_name, indian_pct)
+  ) |>
+
+# Step 2: Creating a horizontal bar chart
+
+  ggplot(aes(x = indian_pct, y = metro_name)) +
+  geom_col(
+    fill = "#287D8E",
+    width = 0.65
+  ) +
+
+# Step 3: Adding percentage labels
+
+  geom_text(
+    aes(label = sprintf("%.2f%%", indian_pct)),
+    hjust = -0.15,
+    size = 3.5
+  ) +
+
+# Step 4: Formatting the axes
+
+  scale_x_continuous(
+    labels = scales::label_percent(scale = 1),
+    expand = expansion(mult = c(0, 0.20))
+  ) +
+
+# Step 5: Adding titles and source information
+
+  labs(
+    title = "Top 5 Metro Areas by Indian-American Population Share",
+    subtitle = "Excluding the New York metropolitan area",
+    x = "Indian-American Population Share",
+    y = NULL,
+    caption = "Source: US Census Bureau, 2024 ACS 5-year estimates"
+  ) +
+
+# Step 6: Formatting the chart
+
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+```
+
+Excluding the New York metropolitan area, the five metro areas with the highest share of Indian-American residents are San Jose (`r round(top_5_indian_metros$indian_pct[1], 2)`%), Trenton (`r round(top_5_indian_metros$indian_pct[2], 2)`%), Yuba City (`r round(top_5_indian_metros$indian_pct[3], 2)`%), San Francisco (`r round(top_5_indian_metros$indian_pct[4], 2)`%), and Stockton (`r round(top_5_indian_metros$indian_pct[5], 2)`%). Interestingly, four of the five metropolitan areas are located in California, suggesting a strong geographic concentration of the Indian-American community in the state. San Jose leads the ranking, with more than one in ten residents identifying as Asian Indian. All five metropolitan areas have a significantly higher population share than the median of `r round(median(indian_metros$indian_pct), 2)`% across the `r nrow(indian_metros)` metropolitan areas analyzed.
+
+
+5. At a not-too-granular level, describe the distribution of ancestries in a large non-NYC city of your choosing from the previous question.
+
+
+
+```{r}
+# Step 1: Downloading and cache California census place data
+
+if (!file.exists("data/mp03_california_places.rds")) {
+
+  california_places <- get_acs(
+    geography = "place",
+    variables = c(
+      indian = "B02018_021",
+      total = "B01003_001"
+    ),
+    state = "CA",
+    year = 2024,
+    survey = "acs5",
+    geometry = TRUE,
+    output = "wide"
+  )
+
+  saveRDS(
+    california_places,
+    "data/mp03_california_places.rds"
+  )
+
+} else {
+
+  california_places <- readRDS(
+    "data/mp03_california_places.rds"
+  )
+}
+
+dim(california_places)
+
+# Step 2: Downloading and cache county boundaries
+
+if (!file.exists("data/mp03_san_jose_counties.rds")) {
+
+  san_jose_counties <- tigris::counties(
+    state = "CA",
+    year = 2024,
+    cb = TRUE
+  ) |>
+    filter(NAME %in% c("Santa Clara", "San Benito"))
+
+  saveRDS(
+    san_jose_counties,
+    "data/mp03_san_jose_counties.rds"
+  )
+
+} else {
+
+  san_jose_counties <- readRDS(
+    "data/mp03_san_jose_counties.rds"
+  )
+
+}
+
+san_jose_counties |>
+  st_drop_geometry() |>
+  select(GEOID, NAME)
+
+
+# Step 3: Ensuring both spatial datasets use the same CRS
+
+california_places <- st_transform(
+  california_places,
+  3310
+)
+
+san_jose_counties <- st_transform(
+  san_jose_counties,
+  3310
+)
+
+
+# Step 4: Combining the two counties into one metro boundary
+
+san_jose_boundary <- st_union(san_jose_counties)
+
+# Step 5: Identifying census places within the metro area
+# Using a representative interior point for each place
+
+place_points <- st_point_on_surface(
+  st_geometry(california_places)
+)
+
+within_metro <- lengths(
+  st_within(place_points, san_jose_boundary)
+) > 0
+
+san_jose_places <- california_places[within_metro, ]
+
+dim(san_jose_places)
+
+# Step 6: Calculating Indian-American population share
+
+san_jose_places <- san_jose_places |>
+  mutate(
+    indian_pct = if_else(
+      totalE > 0,
+      (indianE / totalE) * 100,
+      NA_real_
+    )
+  )
+
+# Step 7: Identifying the top 10 places by Indian-American population
+
+top_san_jose_population <- san_jose_places |>
+  st_drop_geometry() |>
+  filter(!is.na(indianE)) |>
+  arrange(desc(indianE)) |>
+  select(
+    NAME,
+    indianE,
+    totalE,
+    indian_pct
+  ) |>
+  slice_head(n = 10)
+
+top_san_jose_population
+
+# Step 8: Identifying the top 10 places by population share
+
+top_san_jose_percentage <- san_jose_places |>
+  st_drop_geometry() |>
+  filter(!is.na(indian_pct)) |>
+  arrange(desc(indian_pct)) |>
+  select(
+    NAME,
+    indianE,
+    totalE,
+    indian_pct
+  ) |>
+  slice_head(n = 10)
+
+top_san_jose_percentage
+
+# Step 9: Examining the overall population distribution
+
+san_jose_summary <- san_jose_places |>
+  st_drop_geometry() |>
+  summarise(
+    total_places = n(),
+    indian_population = sum(indianE, na.rm = TRUE),
+    total_population = sum(totalE, na.rm = TRUE),
+    mean_percentage = mean(indian_pct, na.rm = TRUE),
+    median_percentage = median(indian_pct, na.rm = TRUE),
+    minimum_percentage = min(indian_pct, na.rm = TRUE),
+    maximum_percentage = max(indian_pct, na.rm = TRUE),
+    missing_percentages = sum(is.na(indian_pct))
+  )
+
+san_jose_summary
+
+# Step 10: Comparing census place population with metro population
+# Reusing metropolitan area data from Question 4
+
+san_jose_metro <- top_5_indian_metros |>
+  filter(GEOID == "41940")
+
+san_jose_coverage <- san_jose_summary |>
+  mutate(
+    indian_population_coverage =
+      indian_population / san_jose_metro$indianE * 100,
+    total_population_coverage =
+      total_population / san_jose_metro$totalE * 100
+  )
+
+san_jose_coverage |>
+  select(
+    indian_population_coverage,
+    total_population_coverage
+  )
+
+# Step 11: Calculating the share of Indian-Americans
+# living in the five places with the largest Indian population
+
+top_5_place_concentration <- top_san_jose_population |>
+  slice_head(n = 5) |>
+  summarise(
+    indian_population = sum(indianE),
+    share_of_selected_places =
+      indian_population /
+      san_jose_summary$indian_population * 100,
+    share_of_metro_population =
+      indian_population /
+      san_jose_metro$indianE * 100
+  )
+
+top_5_place_concentration
+
+# Step 12: Calculating San Jose city's share of the
+# metropolitan area's Indian-American population
+
+san_jose_city_share <- top_san_jose_population |>
+  filter(NAME == "San Jose city, California") |>
+  mutate(
+    share_of_metro =
+      indianE / san_jose_metro$indianE * 100
+  )
+
+san_jose_city_share
+```
+
+
+```{r}
+
+#| fig-width: 10
+#| fig-height: 7
+
+# Step 1: Preparing labels for the five largest communities
+
+san_jose_labels <- san_jose_places |>
+  filter(NAME %in% top_san_jose_population$NAME[1:5]) |>
+  mutate(
+    place_name = str_remove(NAME, " city, California"),
+    label = paste0(
+      place_name,
+      "\n",
+      round(indian_pct, 1),
+      "%"
+    )
+  )
+
+# Step 2: Creating coordinates for city labels
+
+label_points <- st_point_on_surface(
+  st_geometry(san_jose_labels)
+)
+
+label_coordinates <- st_coordinates(label_points)
+
+label_data <- san_jose_labels |>
+  st_drop_geometry() |>
+  mutate(
+    x = label_coordinates[, 1],
+    y = label_coordinates[, 2]
+  )
+
+# Step 3: Defining the map's zoomed-in boundaries
+# Focusing on the five largest Indian-American communities
+
+map_bounds <- st_bbox(san_jose_labels)
+padding <- 6000
+
+# Step 4: Creating the base map
+
+ggplot() +
+  geom_sf(
+    data = san_jose_counties,
+    fill = "grey95",
+    color = "grey70",
+    linewidth = 0.4
+  ) +
+
+# Step 5: Adding census places
+
+  geom_sf(
+    data = san_jose_places,
+    aes(fill = indian_pct),
+    color = "white",
+    linewidth = 0.4
+  ) +
+
+# Step 6: Adding non-overlapping city labels
+
+  ggrepel::geom_label_repel(
+    data = label_data,
+    aes(x = x, y = y, label = label),
+    size = 3.5,
+    fontface = "bold",
+    fill = "white",
+    color = "grey20",
+    box.padding = 0.7,
+    point.padding = 0.5,
+    segment.color = "grey40",
+    min.segment.length = 0,
+    max.overlaps = Inf,
+    seed = 42
+  ) +
+
+# Step 7: Applying the original Viridis color scale
+
+  scale_fill_viridis_c(
+    option = "viridis",
+    direction = 1,
+    limits = c(0, 30),
+    breaks = seq(0, 30, 5),
+    labels = scales::label_percent(scale = 1),
+    na.value = "grey80",
+    name = "Indian-American Population Share"
+  ) +
+
+# Step 8: Zooming into the main population cluster
+
+  coord_sf(
+    xlim = c(
+      map_bounds["xmin"] - padding,
+      map_bounds["xmax"] + padding
+    ),
+    ylim = c(
+      map_bounds["ymin"] - padding,
+      map_bounds["ymax"] + padding
+    ),
+    expand = FALSE
+  ) +
+
+# Step 9: Adding titles and source information
+
+  labs(
+    title = "Indian-American Communities in Silicon Valley",
+    subtitle = "Population share across census places in the northern San Jose metro area",
+    caption = paste(
+      "Map focuses on the five largest Indian-American communities.",
+      sep = "\n"
+    )
+  ) +
+
+# Step 10: Formatting the visualization
+
+  theme_void() +
+  theme(
+    plot.title = element_text(
+      size = 18,
+      face = "bold"
+    ),
+    plot.subtitle = element_text(
+      size = 11,
+      color = "grey40"
+    ),
+    legend.position = "bottom",
+    legend.title = element_text(size = 10),
+    legend.key.width = grid::unit(1.5, "cm"),
+    plot.caption = element_text(
+      size = 9,
+      color = "grey40",
+      hjust = 0
+    ),
+    plot.margin = margin(15, 15, 15, 15)
+  )
+```
+
+6. As a percentage of all US residents identifying with your ancestry of interest, how many live in NY and how many live in other major metro areas?
+
+
+```{r}
+# Step 1: Downloading and cache national population data
+
+if (!file.exists("data/mp03_indian_us.rds")) {
+
+  indian_us <- get_acs(
+    geography = "us",
+    variables = c(
+      indian = "B02018_021",
+      total = "B01003_001"
+    ),
+    year = 2024,
+    survey = "acs5",
+    output = "wide"
+  )
+
+  saveRDS(
+    indian_us,
+    "data/mp03_indian_us.rds"
+  )
+
+} else {
+
+  indian_us <- readRDS(
+    "data/mp03_indian_us.rds"
+  )
+}
+
+indian_us
+
+# Step 2: Calculating the national Indian-American population share
+
+indian_us <- indian_us |>
+  mutate(
+    indian_pct = indianE / totalE * 100
+  )
+
+indian_us |>
+  select(NAME, indianE, totalE, indian_pct)
+
+# Step 3: Downloading and cache New York State population data
+
+if (!file.exists("data/mp03_indian_ny_state.rds")) {
+
+  indian_ny_state <- get_acs(
+    geography = "state",
+    state = "NY",
+    variables = c(
+      indian = "B02018_021",
+      total = "B01003_001"
+    ),
+    year = 2024,
+    survey = "acs5",
+    output = "wide"
+  )
+
+  saveRDS(
+    indian_ny_state,
+    "data/mp03_indian_ny_state.rds"
+  )
+
+} else {
+
+  indian_ny_state <- readRDS(
+    "data/mp03_indian_ny_state.rds"
+  )
+}
+
+# Step 4: Calculating New York State's share of the
+# national Indian-American population
+
+indian_ny_state <- indian_ny_state |>
+  mutate(
+    national_share = indianE / indian_us$indianE * 100
+  )
+
+indian_ny_state |>
+  select(NAME, indianE, national_share)
+
+
+# Step 5: Preparing metropolitan area data
+# Reusing the original dataset so New York is included
+
+indian_metro_national <- indian_cbsa |>
+  filter(
+    str_detect(NAME, "Metro Area"),
+    !is.na(indianE),
+    !is.na(totalE),
+    totalE > 0
+  ) |>
+  mutate(
+    national_share = indianE / indian_us$indianE * 100
+  )
+
+# Step 6: Identifying New York metropolitan area's
+# share of the national Indian-American population
+
+ny_metro_national <- indian_metro_national |>
+  filter(GEOID == "35620") |>
+  select(NAME, indianE, national_share)
+
+ny_metro_national
+
+# Step 7: Identifying the top 10 metropolitan areas
+# by share of the national Indian-American population
+
+top_10_national_metros <- indian_metro_national |>
+  arrange(desc(national_share)) |>
+  select(
+    GEOID,
+    NAME,
+    indianE,
+    national_share
+  ) |>
+  slice_head(n = 10)
+
+top_10_national_metros
+
+# Step 8: Calculating the combined share of the top 10 metros
+
+top_10_national_summary <- top_10_national_metros |>
+  summarise(
+    total_indian_population = sum(indianE),
+    combined_national_share = sum(national_share)
+  )
+
+top_10_national_summary
+
+# Step 9: Calculating the share living in metropolitan areas
+
+national_metro_summary <- indian_metro_national |>
+  summarise(
+    total_metro_areas = n(),
+    metro_indian_population = sum(indianE),
+    national_metro_share =
+      metro_indian_population / indian_us$indianE * 100,
+    remaining_national_share =
+      100 - national_metro_share
+  )
+
+national_metro_summary
+
+# Step 10: Comparing New York with the rest of the country
+
+ny_national_comparison <- tibble(
+  Region = c(
+    "New York Metropolitan Area",
+    "Rest of the United States"
+  ),
+  Indian_Population = c(
+    ny_metro_national$indianE,
+    indian_us$indianE - ny_metro_national$indianE
+  )
+) |>
+  mutate(
+    national_share =
+      Indian_Population / indian_us$indianE * 100
+  )
+
+ny_national_comparison
+```
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6
+
+# Step 1: Preparing the data and shorten metropolitan area names
+
+national_distribution <- top_10_national_metros |>
+  mutate(
+    Metro = str_remove(NAME, ",.*$"),
+    Metro = word(Metro, 1, sep = "–")
+  ) |>
+  arrange(desc(national_share)) |>
+  mutate(
+    Metro = factor(Metro, levels = Metro)
+  )
+
+# Step 2: Creating a vertical bar chart
+
+ggplot(
+  national_distribution,
+  aes(
+    x = Metro,
+    y = national_share,
+    fill = Metro
+  )
+) +
+
+  geom_col(width = 0.7) +
+
+# Step 3: Adding percentage labels above each bar
+
+  geom_text(
+    aes(
+      label = paste0(round(national_share, 2), "%")
+    ),
+    vjust = -0.5,
+    size = 3.5,
+    fontface = "bold"
+  ) +
+
+# Step 4: Applying the Viridis color scheme
+
+  scale_fill_viridis_d(
+    option = "viridis",
+    direction = 1,
+    end = 0.9
+  ) +
+
+# Step 5: Formatting the y-axis
+
+  scale_y_continuous(
+    labels = scales::label_percent(scale = 1),
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+
+# Step 6: Adding titles and source information
+
+  labs(
+    title = "Where Do Indian-Americans Live?",
+    subtitle = "Top 10 metropolitan areas by share of the US Indian-American population",
+    x = "Metropolitan Area",
+    y = "Share of National Indian-American Population",
+    caption = paste0(
+      "The top 10 metropolitan areas account for ",
+      round(
+        top_10_national_summary$combined_national_share,
+        2
+      ),
+      "% of the national population.\n",
+      "The remaining ",
+      round(
+        100 - top_10_national_summary$combined_national_share,
+        2
+      ),
+      "% live elsewhere in the United States.\n",
+      "Source: US Census Bureau, 2024 ACS 5-year estimates."
+    )
+  ) +
+
+# Step 7: Formatting the visualization
+
+  theme_minimal() +
+
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 18
+    ),
+    plot.subtitle = element_text(
+      size = 11,
+      color = "grey40"
+    ),
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1,
+      size = 10
+    ),
+    axis.title = element_text(size = 11),
+    legend.position = "none",
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.caption = element_text(
+      size = 9,
+      color = "grey40",
+      hjust = 0
+    ),
+    plot.margin = margin(15, 15, 15, 15)
+  )
+```
+
+
+Of the estimated `r round(indian_us$indianE / 1e6, 2)` million Indian-Americans in the United States, `r round(ny_metro_national$national_share, 2)`% live in the New York metropolitan area, while `r round(top_10_national_summary$combined_national_share - ny_metro_national$national_share, 2)`% live in the other nine leading metropolitan areas, together accounting for `r round(top_10_national_summary$combined_national_share, 2)`% of the national Indian-American population.
+
+
+7. Do we observe a roughly linear relationship between population and housing (units or area) across NYC tracts or is the relationship more complex?
+
+```{r}
+# Step 1: Examining the existing dataset from Question 3
+
+dim(tract_housing_population)
+
+head(tract_housing_population)
+
+# Step 2: Checking for missing and zero values
+
+tract_housing_population |>
+  summarise(
+    total_tracts = n(),
+    missing_population = sum(is.na(totalE)),
+    missing_units = sum(is.na(total_residential_units)),
+    missing_area = sum(is.na(total_residential_area)),
+    zero_population = sum(totalE == 0, na.rm = TRUE),
+    zero_units = sum(total_residential_units == 0, na.rm = TRUE),
+    zero_area = sum(total_residential_area == 0, na.rm = TRUE)
+  )
+
+# Step 3: Preparing a clean dataset for analysis
+# Retaining zero values but exclude missing and invalid values
+
+housing_analysis <- tract_housing_population |>
+  select(
+    GEOID,
+    NAME,
+    totalE,
+    total_residential_units,
+    total_residential_area
+  ) |>
+  filter(
+    !is.na(totalE),
+    !is.na(total_residential_units),
+    !is.na(total_residential_area),
+    totalE >= 0,
+    total_residential_units >= 0,
+    total_residential_area >= 0
+  )
+
+dim(housing_analysis)
+
+head(housing_analysis)
+
+# Step 4: Examining summary statistics
+
+housing_analysis |>
+  select(
+    totalE,
+    total_residential_units,
+    total_residential_area
+  ) |>
+  summary()
+
+# Step 5: Calculating Pearson correlation coefficients
+
+housing_correlation <- housing_analysis |>
+  summarise(
+    correlation_units = cor(
+      totalE,
+      total_residential_units
+    ),
+    correlation_area = cor(
+      totalE,
+      total_residential_area
+    )
+  )
+
+housing_correlation
+
+# Step 6: Creating linear regression models
+
+model_units <- lm(
+  totalE ~ total_residential_units,
+  data = housing_analysis
+)
+
+model_area <- lm(
+  totalE ~ total_residential_area,
+  data = housing_analysis
+)
+
+summary(model_units)
+
+summary(model_area)
+
+# Step 7: Comparing correlation and R-squared values
+
+housing_model_comparison <- tibble(
+  Housing_Measure = c(
+    "Residential Units",
+    "Residential Area"
+  ),
+  Correlation = c(
+    housing_correlation$correlation_units,
+    housing_correlation$correlation_area
+  ),
+  R_Squared = c(
+    summary(model_units)$r.squared,
+    summary(model_area)$r.squared
+  )
+)
+
+housing_model_comparison
+
+# Step 8: Identifying census tracts that deviate most from the residential units regression model
+
+housing_outliers <- housing_analysis |>
+  mutate(
+    predicted_population = predict(model_units),
+    residual = totalE - predicted_population,
+    absolute_residual = abs(residual)
+  ) |>
+  arrange(desc(absolute_residual)) |>
+  select(
+    NAME,
+    totalE,
+    total_residential_units,
+    predicted_population,
+    residual
+  ) |>
+  slice_head(n = 10)
+
+housing_outliers
+
+# Step 9: Creating preliminary scatter plot
+# Population vs. residential units
+
+ggplot(
+  housing_analysis,
+  aes(x = total_residential_units, y = totalE)
+) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(method = "lm", se = FALSE) +
+  geom_smooth(
+    method = "loess",
+    se = FALSE,
+    color = "red"
+  ) +
+  labs(
+    title = "Population vs. Residential Units",
+    x = "Residential Units",
+    y = "Population"
+  ) +
+  theme_minimal()
+
+# Step 10: Creating preliminary scatter plot
+# Population vs. residential area
+
+ggplot(
+  housing_analysis,
+  aes(x = total_residential_area, y = totalE)
+) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(method = "lm", se = FALSE) +
+  geom_smooth(
+    method = "loess",
+    se = FALSE,
+    color = "red"
+  ) +
+  labs(
+    title = "Population vs. Residential Area",
+    x = "Residential Area (Square Feet)",
+    y = "Population"
+  ) +
+  theme_minimal()
+```
+
+
+```{r}
+#| fig-width: 12
+#| fig-height: 6
+#| message: false
+
+# Step 1: Reshaping the housing dataset for plotting
+
+housing_plot_data <- housing_analysis |>
+  select(
+    GEOID,
+    totalE,
+    total_residential_units,
+    total_residential_area
+  ) |>
+  pivot_longer(
+    cols = c(
+      total_residential_units,
+      total_residential_area
+    ),
+    names_to = "housing_measure",
+    values_to = "housing_value"
+  )
+
+# Step 2: Creating panel labels with correlation and R-squared values
+
+units_label <- paste0(
+  "Residential Units",
+  "\nr = ",
+  round(housing_correlation$correlation_units, 3),
+  " | R² = ",
+  round(summary(model_units)$r.squared, 3)
+)
+
+area_label <- paste0(
+  "Residential Area (Sq. Ft.)",
+  "\nr = ",
+  round(housing_correlation$correlation_area, 3),
+  " | R² = ",
+  round(summary(model_area)$r.squared, 3)
+)
+
+# Step 3: Assigning labels to each housing measure
+
+housing_plot_data <- housing_plot_data |>
+  mutate(
+    housing_measure = case_when(
+      housing_measure == "total_residential_units" ~
+        units_label,
+      housing_measure == "total_residential_area" ~
+        area_label
+    ),
+    housing_measure = factor(
+      housing_measure,
+      levels = c(units_label, area_label)
+    )
+  )
+
+# Step 4: Creating the final scatter plots
+
+ggplot(
+  housing_plot_data,
+  aes(x = housing_value, y = totalE)
+) +
+
+  # Individual census tracts
+  geom_point(
+    color = "#21918C",
+    alpha = 0.30,
+    size = 1.5
+  ) +
+
+  # Linear regression trend
+  geom_smooth(
+    aes(color = "Linear Regression"),
+    method = "lm",
+    formula = y ~ x,
+    se = FALSE,
+    linewidth = 1
+  ) +
+
+  # Flexible nonlinear trend
+  geom_smooth(
+    aes(color = "LOESS"),
+    method = "loess",
+    formula = y ~ x,
+    se = FALSE,
+    linewidth = 1.2
+  ) +
+
+  # Create two side-by-side panels
+  facet_wrap(
+    ~ housing_measure,
+    scales = "free_x",
+    ncol = 2
+  ) +
+
+  # Viridis-inspired color scheme
+  scale_color_manual(
+    values = c(
+      "Linear Regression" = "#440154",
+      "LOESS" = "#7AD151"
+    )
+  ) +
+
+  # Format axes
+  scale_x_continuous(
+    labels = scales::label_number(
+      scale_cut = scales::cut_short_scale()
+    )
+  ) +
+
+  scale_y_continuous(
+    labels = scales::label_comma()
+  ) +
+
+  # Titles and labels
+  labs(
+    title = "Does More Housing Mean More People?",
+    subtitle = paste0(
+      "Relationship between housing and population across ",
+      scales::comma(nrow(housing_analysis)),
+      " NYC census tracts"
+    ),
+    x = "Housing",
+    y = "Total Population",
+    color = NULL,
+    caption = paste(
+      "Sources: US Census Bureau, 2024 ACS 5-year",
+      "estimates; NYC PLUTO."
+    )
+  ) +
+
+  # Formatting the visualization
+  theme_minimal(base_size = 12) +
+
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 19
+    ),
+    plot.subtitle = element_text(
+      size = 11,
+      color = "grey40"
+    ),
+    strip.text = element_text(
+      face = "bold",
+      size = 12
+    ),
+    legend.position = "bottom",
+    panel.grid.minor = element_blank(),
+    panel.spacing = grid::unit(1.5, "cm"),
+    plot.caption = element_text(
+      size = 9,
+      color = "grey40"
+    )
+  )
+```
+There is a strong positive relationship between population and housing across NYC census tracts, but it is not entirely linear. Residential units explain 57.36% of the variation in population, while residential area explains 55.50%, making residential units a slightly better predictor. The deviation from the linear trend at higher housing levels suggests that other factors, such as household size, housing vacancies, and institutional populations, may also influence this relationship.
+
+
+8. What are the NTAs with highest buildings? (You can use PLUTO’s numfloors variable as a measure of height. You don’t need to get actual physical measurements.)
+
+
+```{r}
+
+# Step 1: Preparing PLUTO building data
+
+pluto_buildings <- pluto |>
+  select(
+    bbl,
+    address,
+    numfloors,
+    latitude,
+    longitude
+  ) |>
+  mutate(
+    numfloors = as.numeric(numfloors),
+    latitude = as.numeric(latitude),
+    longitude = as.numeric(longitude)
+  ) |>
+  filter(
+    !is.na(numfloors),
+    numfloors > 0,
+    !is.na(latitude),
+    !is.na(longitude),
+    latitude != 0,
+    longitude != 0
+  )
+
+# Step 2: Converting buildings into spatial points
+
+pluto_buildings_sf <- pluto_buildings |>
+  st_as_sf(
+    coords = c("longitude", "latitude"),
+    crs = 4326
+  ) |>
+  st_transform(st_crs(nyc_nta))
+
+# Step 3: Assigning each property to an NTA
+
+pluto_buildings_nta <- st_join(
+  pluto_buildings_sf,
+  nyc_nta |>
+    select(NTA2020, NTAName, BoroName),
+  join = st_within,
+  left = TRUE
+)
+
+# Step 4: Checking the quality of the spatial join
+
+pluto_buildings_nta |>
+  st_drop_geometry() |>
+  summarise(
+    total_properties = n(),
+    matched_properties = sum(!is.na(NTA2020)),
+    unmatched_properties = sum(is.na(NTA2020)),
+    match_percentage = mean(!is.na(NTA2020)) * 100
+  )
+
+# Step 5: Calculating building height statistics by NTA
+
+building_height_by_nta <- pluto_buildings_nta |>
+  st_drop_geometry() |>
+  filter(!is.na(NTA2020)) |>
+  group_by(NTA2020, NTAName, BoroName) |>
+  summarise(
+    maximum_floors = max(numfloors),
+    average_floors = mean(numfloors),
+    median_floors = median(numfloors),
+    property_count = n(),
+    .groups = "drop"
+  ) |>
+  arrange(desc(maximum_floors))
+
+# Step 6: Top 10 NTAs by tallest building
+top_10_tallest_nta <- building_height_by_nta |>
+  slice_head(n = 10)
+
+top_10_tallest_nta
+
+# Step 7: Top 10 NTAs by average building height
+top_10_average_height <- building_height_by_nta |>
+  arrange(desc(average_floors)) |>
+  slice_head(n = 10)
+
+top_10_average_height
+
+# Step 8: Identifying the tallest individual properties
+tallest_buildings <- pluto_buildings_nta |>
+  st_drop_geometry() |>
+  filter(!is.na(NTA2020)) |>
+  select(
+    bbl,
+    address,
+    NTAName,
+    BoroName,
+    numfloors
+  ) |>
+  arrange(desc(numfloors)) |>
+  slice_head(n = 10)
+
+tallest_buildings
+
+# Step 9: Examining the distribution of floor counts
+summary(pluto_buildings$numfloors)
+
+quantile(
+  pluto_buildings$numfloors,
+  probs = c(0.50, 0.75, 0.90, 0.95, 0.99, 1)
+)
+```
+The results show a property at 1454 39th Street, Borough Park, Brooklyn, with 342.87 floors. This is clearly an implausible floor count and is likely a data entry error in PLUTO. I will exclude this specific observation from my building height analysis, rather than removing the Borough Park entirely. However, fractional floor counts alone are not necessarily errors, so I will retain other reasonable fractional values.
+
+```{r}
+
+# Step 1: Investigating the unusually high floor counts
+
+pluto_buildings_nta |>
+  st_drop_geometry() |>
+  filter(numfloors > 120) |>
+  select(bbl, address, NTAName, numfloors)
+
+# Step 2: Removing the identified anomalous record
+
+pluto_buildings_clean <- pluto_buildings_nta |>
+  st_drop_geometry() |>
+  filter(
+    !is.na(NTA2020),
+    !(as.numeric(bbl) == 3053460017 &
+        numfloors == 342.87)
+  )
+
+# Step 3: Recalculating building height statistics
+
+building_height_by_nta <- pluto_buildings_clean |>
+  group_by(NTA2020, NTAName, BoroName) |>
+  summarise(
+    maximum_floors = max(numfloors),
+    average_floors = mean(numfloors),
+    median_floors = median(numfloors),
+    property_count = n(),
+    .groups = "drop"
+  ) |>
+  arrange(desc(maximum_floors))
+
+# Step 4: Identifying the top 10 NTAs
+
+top_10_tallest_nta <- building_height_by_nta |>
+  slice_head(n = 10)
+
+top_10_tallest_nta
+
+# Step 5: Creating the final visualization
+
+ggplot(
+  top_10_tallest_nta,
+  aes(
+    x = reorder(NTAName, maximum_floors),
+    y = maximum_floors,
+    fill = maximum_floors
+  )
+) +
+  geom_col(width = 0.7) +
+  geom_text(
+    aes(label = maximum_floors),
+    hjust = -0.3,
+    size = 3.8
+  ) +
+  coord_flip() +
+  scale_fill_viridis_c(
+    option = "D",
+    guide = "none"
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.12))
+  ) +
+  scale_x_discrete(
+    labels = function(x) stringr::str_wrap(x, width = 35)
+  ) +
+  labs(
+    title = "NYC Neighborhoods with the Tallest Buildings",
+    subtitle = "Top 10 NTAs by maximum recorded number of floors",
+    x = NULL,
+    y = "Maximum Number of Floors",
+    caption = paste(
+      "Source: NYC PLUTO and 2020 NTA boundaries.",
+      "One implausible floor count was excluded.",
+      sep = "\n"
+    )
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", size = 16),
+    plot.subtitle = element_text(size = 11),
+    axis.text.y = element_text(size = 10),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.caption = element_text(size = 9)
+  )
+```
+The tallest buildings in NYC are predominantly concentrated in Manhattan, with the Financial District–Battery Park City having the highest recorded floor count of 104 floors, followed by Midtown South–Flatiron–Union Square (102 floors) and Midtown–Times Square (98 floors).
+
+
+9. Visualize how population density varies across NYC?
+
+
+```{r}
+# Step 1: Obtaining census tract land area
+
+nyc_land_area <- tigris::tracts(
+  state = "NY",
+  county = c("Bronx", "Kings", "New York",
+             "Queens", "Richmond"),
+  year = 2024,
+  cb = FALSE
+) |>
+  st_drop_geometry() |>
+  select(GEOID, ALAND)
+
+
+# Step 2: Joining land area with population data
+
+nyc_population_density <- nyc_tracts |>
+  left_join(nyc_land_area, by = "GEOID") |>
+  mutate(
+    land_area_sq_miles = ALAND / 2589988.11,
+    population_density = if_else(
+      land_area_sq_miles > 0,
+      totalE / land_area_sq_miles,
+      NA_real_
+    )
+  )
+
+# Step 3: Validating the data
+
+nyc_population_density |>
+  st_drop_geometry() |>
+  summarise(
+    total_tracts = n(),
+    missing_land_area = sum(is.na(ALAND)),
+    zero_land_area = sum(ALAND == 0, na.rm = TRUE),
+    missing_density = sum(is.na(population_density))
+  )
+
+# Step 4: Examining the distribution
+
+summary(nyc_population_density$population_density)
+
+quantile(
+  nyc_population_density$population_density,
+  probs = c(0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 1),
+  na.rm = TRUE
+)
+
+# Step 5: Identifying the 10 densest census tracts
+
+top_10_density <- nyc_population_density |>
+  st_drop_geometry() |>
+  filter(!is.na(population_density)) |>
+  arrange(desc(population_density)) |>
+  select(
+    NAME,
+    totalE,
+    land_area_sq_miles,
+    population_density
+  ) |>
+  slice_head(n = 10)
+
+top_10_density
+
+# Step 6: Comparing population density across boroughs
+
+borough_density <- nyc_population_density |>
+  st_drop_geometry() |>
+  mutate(
+    Borough = case_when(
+      substr(GEOID, 3, 5) == "005" ~ "Bronx",
+      substr(GEOID, 3, 5) == "047" ~ "Brooklyn",
+      substr(GEOID, 3, 5) == "061" ~ "Manhattan",
+      substr(GEOID, 3, 5) == "081" ~ "Queens",
+      substr(GEOID, 3, 5) == "085" ~ "Staten Island"
+    )
+  ) |>
+  filter(!is.na(land_area_sq_miles)) |>
+  group_by(Borough) |>
+  summarise(
+    total_population = sum(totalE),
+    total_land_area = sum(land_area_sq_miles),
+    population_density = total_population / total_land_area,
+    .groups = "drop"
+  ) |>
+  arrange(desc(population_density))
+
+borough_density
+
+# Step 7: Creating an enhanced population density map
+
+# Prepare borough boundaries and label locations
+borough_boundaries <- nyc_population_density |>
+  mutate(
+    Borough = case_when(
+      substr(GEOID, 3, 5) == "005" ~ "Bronx",
+      substr(GEOID, 3, 5) == "047" ~ "Brooklyn",
+      substr(GEOID, 3, 5) == "061" ~ "Manhattan",
+      substr(GEOID, 3, 5) == "081" ~ "Queens",
+      substr(GEOID, 3, 5) == "085" ~ "Staten Island"
+    )
+  ) |>
+  st_transform(2263) |>
+  group_by(Borough) |>
+  summarise(.groups = "drop")
+
+borough_labels <- st_point_on_surface(borough_boundaries)
+
+# Create map
+ggplot(nyc_population_density) +
+  geom_sf(
+    aes(fill = population_density),
+    color = NA
+  ) +
+  geom_sf(
+    data = borough_boundaries,
+    fill = NA,
+    color = "grey30",
+    linewidth = 0.3
+  ) +
+  geom_sf_label(
+    data = borough_labels,
+    aes(label = Borough),
+    size = 3,
+    fontface = "bold",
+    fill = "white"
+  ) +
+  scale_fill_viridis_c(
+    option = "D",
+    trans = "sqrt",
+    breaks = c(0, 10000, 25000, 50000,
+               100000, 200000, 300000),
+    labels = scales::comma,
+    na.value = "grey85",
+    name = "Residents per\nSquare Mile"
+  ) +
+  labs(
+    title = "Population Density Across New York City",
+    subtitle = "Population per square mile by census tract",
+    caption = "Source: US Census Bureau, 2024 ACS 5-year estimates and TIGER/Line boundaries."
+  ) +
+  theme_void(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", size = 17),
+    plot.subtitle = element_text(size = 12),
+    legend.position = "right",
+    plot.caption = element_text(size = 9),
+    plot.margin = margin(15, 15, 15, 15)
+  )
+```
+
+Population density varies significantly across New York City, with Manhattan having the highest density at approximately 71,916 residents per square mile, followed by Brooklyn and the Bronx. Staten Island has the lowest density at approximately 8,605 residents per square mile, making Manhattan about 8.4 times as densely populated. Additionally, eight of the ten most densely populated census tracts are located in Manhattan. The map also highlights variations within individual boroughs, with parks and predominantly non-residential areas exhibiting lower population densities.
+
+
+10. How many New Yorkers live in areas that could be described as ‘primarily commercial’? (This one is particularly open-ended.)
+
+
+
+```{r}
+# Step 1: Preparing commercial building data
+
+pluto_commercial <- pluto |>
+  select(bct2020, comarea, bldgarea) |>
+  mutate(
+    comarea = as.numeric(comarea),
+    bldgarea = as.numeric(bldgarea)
+  ) |>
+  filter(
+    !is.na(bct2020),
+    bct2020 != ""
+  )
+
+# Step 2: Creating Census GEOID
+
+pluto_commercial <- pluto_commercial |>
+  mutate(
+    borough_code = substr(bct2020, 1, 1),
+    tract_code = substr(bct2020, 2, 7),
+    GEOID = paste0(
+      "36",
+      borough_codes[borough_code],
+      tract_code
+    )
+  )
+
+# Step 3: Aggregating commercial area by census tract
+
+commercial_by_tract <- pluto_commercial |>
+  group_by(GEOID) |>
+  summarise(
+    total_commercial_area = sum(comarea, na.rm = TRUE),
+    total_building_area = sum(bldgarea, na.rm = TRUE),
+    property_count = n(),
+    missing_commercial = sum(is.na(comarea)),
+    missing_building = sum(is.na(bldgarea)),
+    .groups = "drop"
+  ) |>
+  mutate(
+    commercial_pct = if_else(
+      total_building_area > 0,
+      total_commercial_area / total_building_area * 100,
+      NA_real_
+    )
+  )
+
+# Step 4: Joining commercial data with population data
+
+commercial_population <- nyc_tracts |>
+  st_drop_geometry() |>
+  select(GEOID, NAME, totalE) |>
+  left_join(commercial_by_tract, by = "GEOID")
+
+# Step 5: Validating the data
+
+commercial_population |>
+  summarise(
+    total_tracts = n(),
+    missing_commercial_pct = sum(is.na(commercial_pct)),
+    above_100_pct = sum(commercial_pct > 100, na.rm = TRUE),
+    missing_population = sum(is.na(totalE)),
+    missing_commercial_records = sum(missing_commercial, na.rm = TRUE),
+    missing_building_records = sum(missing_building, na.rm = TRUE)
+  )
+
+summary(commercial_population$commercial_pct)
+
+# Step 6: Identifying primarily commercial census tracts
+
+primarily_commercial <- commercial_population |>
+  filter(
+    commercial_pct > 50,
+    commercial_pct <= 100
+  ) |>
+  arrange(desc(commercial_pct))
+
+# Step 7: Calculating population in commercial areas
+
+commercial_summary <- primarily_commercial |>
+  summarise(
+    commercial_tracts = n(),
+    commercial_population = sum(totalE, na.rm = TRUE),
+    nyc_population = sum(nyc_tracts$totalE, na.rm = TRUE),
+    population_pct = commercial_population /
+      nyc_population * 100
+  )
+
+commercial_summary
+
+# Step 8: Examining the top 10 commercial census tracts
+
+primarily_commercial |>
+  select(
+    NAME,
+    totalE,
+    total_commercial_area,
+    total_building_area,
+    commercial_pct
+  ) |>
+  slice_head(n = 10)
+
+# Step 9: Comparing commercial population across boroughs
+
+commercial_by_borough <- primarily_commercial |>
+  mutate(
+    Borough = case_when(
+      substr(GEOID, 3, 5) == "005" ~ "Bronx",
+      substr(GEOID, 3, 5) == "047" ~ "Brooklyn",
+      substr(GEOID, 3, 5) == "061" ~ "Manhattan",
+      substr(GEOID, 3, 5) == "081" ~ "Queens",
+      substr(GEOID, 3, 5) == "085" ~ "Staten Island"
+    )
+  ) |>
+  group_by(Borough) |>
+  summarise(
+    commercial_tracts = n(),
+    residents = sum(totalE, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(desc(residents))
+
+commercial_by_borough
+
+# Step 10: Sensitivity analysis using different thresholds
+
+sensitivity_analysis <- tibble(
+  Threshold = c(40, 50, 60, 70)
+) |>
+  mutate(
+    Residents = map_dbl(
+      Threshold,
+      function(threshold) {
+        commercial_population |>
+          filter(
+            commercial_pct > threshold,
+            commercial_pct <= 100
+          ) |>
+          summarise(
+            population = sum(totalE, na.rm = TRUE)
+          ) |>
+          pull(population)
+      }
+    ),
+    Population_Pct = Residents /
+      sum(nyc_tracts$totalE, na.rm = TRUE) * 100
+  )
+
+sensitivity_analysis
+```
+
+
+
+```{r}
+# Checking population in tracts that could not be classified
+
+commercial_population |>
+  filter(is.na(commercial_pct)) |>
+  summarise(
+    affected_tracts = n(),
+    affected_population = sum(totalE, na.rm = TRUE)
+  )
+
+# Checking building floor area associated with missing commercial floor area values
+
+pluto_commercial |>
+  summarise(
+    total_building_area = sum(bldgarea, na.rm = TRUE),
+    affected_building_area = sum(
+      bldgarea[is.na(comarea)],
+      na.rm = TRUE
+    ),
+    affected_area_pct = affected_building_area /
+      total_building_area * 100
+  )
+```
+I have identified rimarily commercial areas as census tracts where more than 50% of building floor area is commercial. Based on this, approximately 589,604 New Yorkers (6.95%) live across 299 primarily commercial census tracts. Manhattan has the highest number of residents living in these areas, followed by Queens and Brooklyn. Lowering the threshold to 40% increases the population share to 12.34%, while increasing it to 70% reduces it to 2.28%. Missing commercial floor area values and the selected threshold may influence the final estimate.
+
+
+
+# Extra Credit: Creating Interactive Charts and Maps
+
+1. Chart with the top 10 metropolitan areas with Indian-American Population
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6
+
+# Step 1: Preparing the data and shortening metropolitan area names
+
+standalone_national_distribution <- top_10_national_metros |>
+  mutate(
+    Metro = str_remove(NAME, ",.*$"),
+    Metro = word(Metro, 1, sep = "–")
+  ) |>
+  arrange(desc(national_share)) |>
+  mutate(
+    Metro = factor(Metro, levels = Metro)
+  )
+
+
+# Step 2: Adding GEOID and population information for interactivity
+
+standalone_national_distribution <- standalone_national_distribution |>
+  select(
+    -any_of(c("GEOID", "indianE", "totalE", "indian_pct"))
+  ) |>
+  left_join(
+    indian_cbsa |>
+      select(
+        NAME,
+        GEOID,
+        indianE,
+        totalE,
+        indian_pct
+      ),
+    by = "NAME"
+  ) |>
+  mutate(
+    GEOID = as.character(GEOID),
+
+    tooltip = paste0(
+      NAME,
+      "\n\nIndian-American population: ",
+      scales::comma(indianE),
+      "\nTotal metropolitan population: ",
+      scales::comma(totalE),
+      "\nShare of metropolitan population: ",
+      round(indian_pct, 2), "%",
+      "\nShare of national Indian-American population: ",
+      round(national_share, 2), "%"
+    )
+  )
+
+
+# Step 3: Creating an interactive vertical bar chart
+
+standalone_national_chart <- ggplot(
+  standalone_national_distribution,
+  aes(
+    x = Metro,
+    y = national_share,
+    fill = Metro
+  )
+) +
+
+  geom_col_interactive(
+    aes(
+      tooltip = tooltip,
+      data_id = GEOID
+    ),
+    width = 0.7
+  ) +
+
+
+# Step 4: Adding percentage labels above each bar
+
+  geom_text(
+    aes(
+      label = paste0(round(national_share, 2), "%")
+    ),
+    vjust = -0.5,
+    size = 3.5,
+    fontface = "bold"
+  ) +
+
+
+# Step 5: Applying the original Viridis color scheme
+
+  scale_fill_viridis_d(
+    option = "viridis",
+    direction = 1,
+    end = 0.9
+  ) +
+
+
+# Step 6: Formatting the y-axis
+
+  scale_y_continuous(
+    labels = scales::label_percent(scale = 1),
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+
+
+# Step 7: Adding titles and source information
+
+  labs(
+    title = "Where Do Indian-Americans Live?",
+
+    subtitle = paste0(
+      "Top 10 metropolitan areas by share of the ",
+      "US Indian-American population"
+    ),
+
+    x = "Metropolitan Area",
+
+    y = "Share of National Indian-American Population",
+
+    caption = paste0(
+      "The top 10 metropolitan areas account for ",
+      round(
+        top_10_national_summary$combined_national_share,
+        2
+      ),
+      "% of the national Indian-American population.\n",
+      "The remaining ",
+      round(
+        100 - top_10_national_summary$combined_national_share,
+        2
+      ),
+      "% live elsewhere in the United States.\n",
+      "Source: US Census Bureau, 2024 ACS 5-year estimates."
+    )
+  ) +
+
+
+# Step 8: Formatting the visualization
+
+  theme_minimal() +
+
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 18
+    ),
+
+    plot.subtitle = element_text(
+      size = 11,
+      color = "grey40"
+    ),
+
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1,
+      size = 10
+    ),
+
+    axis.title = element_text(size = 11),
+
+    legend.position = "none",
+
+    panel.grid.major.x = element_blank(),
+
+    panel.grid.minor = element_blank(),
+
+    plot.caption = element_text(
+      size = 9,
+      color = "grey40",
+      hjust = 0
+    ),
+
+    plot.margin = margin(15, 15, 15, 15)
+  )
+
+
+# Step 9: Enabling interactive functionality
+
+standalone_national_widget <- girafe(
+  ggobj = standalone_national_chart,
+  width_svg = 10,
+  height_svg = 6,
+
+  options = list(
+
+    opts_hover(
+      css = "stroke:#440154;stroke-width:2px;cursor:pointer;"
+    ),
+
+    opts_hover_inv(
+      css = "opacity:0.35;"
+    ),
+
+    opts_tooltip(
+      css = paste0(
+        "background-color:white;",
+        "color:#440154;",
+        "padding:12px;",
+        "border:1px solid #440154;",
+        "border-radius:6px;",
+        "font-size:12px;",
+        "white-space:pre-line;"
+      )
+    ),
+
+    opts_sizing(
+      rescale = TRUE
+    )
+  )
+)
+
+# Step 10: Displaying the interactive bar chart
+
+standalone_national_widget
+```
+
+Saving the chart:
+```{r}
+# Step 1: Create a folder for saved visualizations
+
+dir.create("figures", showWarnings = FALSE)
+
+# Step 2: Save the interactive HTML chart
+
+htmlwidgets::saveWidget(
+  widget = standalone_national_widget,
+  file = "figures/standalone_national_distribution.html",
+  selfcontained = TRUE
+)
+
+# Step 3: Save a high-resolution static image
+
+ggsave(
+  filename = "figures/standalone_national_distribution.png",
+  plot = standalone_national_chart,
+  width = 10,
+  height = 6,
+  units = "in",
+  dpi = 300,
+  bg = "white"
+)
+
+# Step 4: Save the interactive R object for future use
+
+saveRDS(
+  standalone_national_widget,
+  file = "figures/standalone_national_distribution.rds"
+)
+
+# Step 5: Verify that the files have been saved
+
+list.files("figures")
+```
+
+
+2. Interactive NYC Indian-American Population Distribution Map
+
+```{r}
+#| fig-width: 10
+#| fig-height: 9
+
+# Step 1: Prepare neighborhood data for interactivity
+
+interactive_nyc_nta <- nyc_nta_population |>
+  st_transform(2263) |>
+  mutate(
+    NTA2020 = as.character(NTA2020),
+
+    tooltip = paste0(
+      NTAName,
+      "\n\nBorough: ", BoroName,
+      "\nIndian-American population: ",
+      scales::comma(indian_population),
+      "\nTotal population: ",
+      scales::comma(total_population),
+      "\nIndian-American population share: ",
+      round(indian_pct, 2), "%"
+    ),
+
+    tooltip = if_else(
+      is.na(indian_pct),
+      paste0(
+        NTAName,
+        "\nBorough: ", BoroName,
+        "\nPopulation share unavailable"
+      ),
+      tooltip
+    )
+  )
+
+
+# Step 2: Create borough boundaries by combining NTAs
+
+atlas_borough_boundaries <- interactive_nyc_nta |>
+  group_by(BoroName) |>
+  summarise(
+    .groups = "drop"
+  )
+
+
+# Step 3: Determine borough label locations
+
+atlas_borough_labels <- atlas_borough_boundaries |>
+  st_point_on_surface()
+
+
+# Step 4: Create the interactive neighborhood map
+
+interactive_nyc_map <- ggplot(
+  interactive_nyc_nta
+) +
+
+  geom_sf_interactive(
+    aes(
+      fill = indian_pct,
+      tooltip = tooltip,
+      data_id = NTA2020
+    ),
+    color = "white",
+    linewidth = 0.15
+  ) +
+
+
+# Step 5: Add borough boundaries
+
+  geom_sf(
+    data = atlas_borough_boundaries,
+    fill = NA,
+    color = "grey30",
+    linewidth = 0.4
+  ) +
+
+
+# Step 6: Add borough name labels
+
+  geom_sf_label(
+    data = atlas_borough_labels,
+    aes(
+      label = BoroName
+    ),
+    size = 3.5,
+    fontface = "bold",
+    fill = "white",
+    color = "grey20",
+    alpha = 0.9
+  ) +
+
+
+# Step 7: Apply the consistent Viridis color scheme
+
+  scale_fill_viridis_c(
+    option = "viridis",
+    direction = 1,
+    end = 0.9,
+    labels = scales::label_percent(scale = 1),
+    na.value = "grey90",
+    name = "Indian-American\nPopulation Share"
+  ) +
+
+
+# Step 8: Add titles and source information
+
+  labs(
+    title = "Mapping the Indian-American Community in NYC",
+
+    subtitle = paste0(
+      "Indian-American population share across ",
+      "Neighborhood Tabulation Areas"
+    ),
+
+    caption = paste0(
+      "Hover over a neighborhood to explore its population statistics.\n",
+      "Source: US Census Bureau, 2024 ACS 5-year estimates.\n",
+      "Neighborhood boundaries: NYC Department of City Planning.\n",
+      "Population estimates aggregated from census tracts."
+    )
+  ) +
+
+
+# Step 9: Format the visualization
+
+  theme_void() +
+
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 18
+    ),
+
+    plot.subtitle = element_text(
+      size = 11,
+      color = "grey40"
+    ),
+
+    legend.position = "right",
+
+    legend.title = element_text(
+      size = 10,
+      face = "bold"
+    ),
+
+    legend.text = element_text(
+      size = 9
+    ),
+
+    plot.caption = element_text(
+      size = 9,
+      color = "grey40",
+      hjust = 0
+    ),
+
+    plot.margin = margin(15, 15, 15, 15)
+  )
+
+
+# Step 10: Enable interactive functionality
+
+interactive_nyc_widget <- girafe(
+  ggobj = interactive_nyc_map,
+
+  width_svg = 10,
+  height_svg = 9,
+
+  options = list(
+
+    opts_hover(
+      css = paste0(
+        "stroke:#35B779;",
+        "stroke-width:2px;",
+        "cursor:pointer;"
+      )
+    ),
+
+    opts_tooltip(
+      css = paste0(
+        "background-color:white;",
+        "color:#440154;",
+        "padding:12px;",
+        "border:1px solid #440154;",
+        "border-radius:6px;",
+        "font-size:12px;",
+        "white-space:pre-line;"
+      )
+    ),
+
+    opts_sizing(
+      rescale = TRUE
+    ),
+
+    opts_zoom(
+      min = 1,
+      max = 5
+    )
+  )
+)
+
+
+# Step 11: Display the final interactive map
+
+interactive_nyc_widget
+```
+
+
+Saving the Map:
+```{r}
+# Step 1: Create a folder for saved visualizations
+
+dir.create("figures", showWarnings = FALSE)
+
+
+# Step 2: Save the interactive HTML map
+
+htmlwidgets::saveWidget(
+  widget = interactive_nyc_widget,
+  file = "figures/nyc_indian_population_interactive.html",
+  selfcontained = TRUE
+)
+
+
+# Step 3: Save a high-resolution static image
+
+ggsave(
+  filename = "figures/nyc_indian_population.png",
+  plot = interactive_nyc_map,
+  width = 10,
+  height = 9,
+  units = "in",
+  dpi = 300,
+  bg = "white"
+)
+
+
+# Step 4: Save the interactive R object for future use
+
+saveRDS(
+  interactive_nyc_widget,
+  file = "figures/nyc_indian_population.rds"
+)
+
+
+# Step 5: Verify that the files have been saved
+
+list.files("figures")
+```
+
+
+Linked visual for Top 10 areas with largest Indian-American population with the USA Map:
+
+```{r}
+#| fig-width: 12
+#| fig-height: 12
+#| message: false
+
+# Step 1: Load required packages
+
+library(tidyverse)
+library(sf)
+library(tigris)
+library(ggiraph)
+library(patchwork)
+library(scales)
+
+options(tigris_use_cache = TRUE)
+
+
+# Step 2: Download metropolitan area and state boundaries
+
+cbsa_boundaries <- core_based_statistical_areas(
+  year = 2024,
+  cb = TRUE
+)
+
+us_states <- states(
+  year = 2024,
+  cb = TRUE,
+  resolution = "5m"
+)
+
+
+# Step 3: Prepare metropolitan population data
+
+indian_metro_data <- indian_cbsa |>
+  filter(
+    str_detect(NAME, "Metro Area"),
+    totalE > 0
+  ) |>
+  mutate(
+    GEOID = as.character(GEOID)
+  ) |>
+  select(
+    GEOID,
+    NAME,
+    indianE,
+    totalE,
+    indian_pct
+  ) |>
+  rename(
+    metro_name = NAME
+  )
+
+
+# Step 4: Join geographic boundaries with population data
+
+indian_metro_map <- cbsa_boundaries |>
+  mutate(
+    GEOID = as.character(GEOID)
+  ) |>
+  inner_join(
+    indian_metro_data,
+    by = "GEOID"
+  )
+
+
+# Step 5: Retain the contiguous United States
+
+us_states_mainland <- us_states |>
+  filter(
+    !STUSPS %in% c(
+      "AK", "HI", "PR", "GU", "VI", "AS", "MP"
+    )
+  )
+
+
+# Step 6: Transform both spatial datasets to the same CRS
+
+us_states_mainland <- st_transform(
+  us_states_mainland,
+  crs = 5070
+)
+
+indian_metro_map <- st_transform(
+  indian_metro_map,
+  crs = 5070
+)
+
+
+# Step 7: Retain metropolitan areas within the contiguous US
+
+indian_metro_mainland <- indian_metro_map |>
+  st_filter(
+    us_states_mainland,
+    .predicate = st_intersects
+  )
+
+
+# Step 8: Prepare the national distribution bar chart data
+
+linked_national_distribution <- top_10_national_metros |>
+  mutate(
+    Metro = str_remove(NAME, ",.*$"),
+    Metro = word(Metro, 1, sep = "–")
+  ) |>
+  arrange(desc(national_share)) |>
+  mutate(
+    Metro = factor(Metro, levels = Metro)
+  ) |>
+  select(
+    -any_of(c("GEOID", "indianE", "totalE", "indian_pct"))
+  ) |>
+  left_join(
+    indian_cbsa |>
+      select(
+        NAME,
+        GEOID,
+        indianE,
+        totalE,
+        indian_pct
+      ),
+    by = "NAME"
+  ) |>
+  mutate(
+    GEOID = as.character(GEOID),
+
+    tooltip = paste0(
+      NAME,
+      "\n\nIndian-American population: ",
+      scales::comma(indianE),
+      "\nTotal metropolitan population: ",
+      scales::comma(totalE),
+      "\nShare of metropolitan population: ",
+      round(indian_pct, 2), "%",
+      "\nShare of national Indian-American population: ",
+      round(national_share, 2), "%"
+    )
+  )
+
+
+# Step 9: Prepare national map data for interactivity
+
+linked_national_map_data <- indian_metro_mainland |>
+  left_join(
+    linked_national_distribution |>
+      select(GEOID, national_share),
+    by = "GEOID"
+  ) |>
+  mutate(
+    tooltip = paste0(
+      metro_name,
+      "\n\nIndian-American population: ",
+      scales::comma(indianE),
+      "\nTotal metropolitan population: ",
+      scales::comma(totalE),
+      "\nShare of metropolitan population: ",
+      round(indian_pct, 2), "%"
+    ),
+
+    tooltip = if_else(
+      !is.na(national_share),
+      paste0(
+        tooltip,
+        "\nShare of national Indian-American population: ",
+        round(national_share, 2), "%"
+      ),
+      tooltip
+    )
+  )
+
+
+# Step 10: Create the interactive national map
+
+linked_national_map <- ggplot() +
+
+  geom_sf(
+    data = us_states_mainland,
+    fill = "grey95",
+    color = "grey75",
+    linewidth = 0.2
+  ) +
+
+  geom_sf_interactive(
+    data = linked_national_map_data,
+    aes(
+      fill = indian_pct,
+      tooltip = tooltip,
+      data_id = GEOID
+    ),
+    color = NA
+  ) +
+
+  scale_fill_viridis_c(
+    option = "viridis",
+    direction = 1,
+    end = 0.9,
+    labels = scales::label_percent(scale = 1),
+    na.value = "grey90",
+    name = "Local Population\nShare"
+  ) +
+
+  labs(
+    title = "Mapping the Indian-American Community",
+
+    subtitle = paste0(
+      "Population concentration across metropolitan ",
+      "areas in the contiguous United States"
+    )
+  ) +
+
+  theme_void() +
+
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 18
+    ),
+
+    plot.subtitle = element_text(
+      size = 11,
+      color = "grey40"
+    ),
+
+    legend.position = "right",
+
+    legend.title = element_text(
+      size = 10
+    ),
+
+    legend.text = element_text(
+      size = 9
+    ),
+
+    plot.margin = margin(15, 15, 15, 15)
+  )
+
+
+# Step 11: Create the interactive national distribution bar chart
+
+linked_national_chart <- ggplot(
+  linked_national_distribution,
+  aes(
+    x = Metro,
+    y = national_share
+  )
+) +
+
+  geom_col_interactive(
+    aes(
+      tooltip = tooltip,
+      data_id = GEOID
+    ),
+    fill = "#26828E",
+    width = 0.7
+  ) +
+
+  geom_text(
+    aes(
+      label = paste0(
+        round(national_share, 2),
+        "%"
+      )
+    ),
+    vjust = -0.5,
+    size = 3.5,
+    fontface = "bold"
+  ) +
+
+  scale_y_continuous(
+    labels = scales::label_percent(scale = 1),
+    expand = expansion(
+      mult = c(0, 0.15)
+    )
+  ) +
+
+  labs(
+    title = "Where Do Indian-Americans Live?",
+
+    subtitle = paste0(
+      "Top 10 metropolitan areas by share of the ",
+      "US Indian-American population"
+    ),
+
+    x = "Metropolitan Area",
+
+    y = "Share of National Indian-American Population",
+
+    caption = paste0(
+      "The top 10 metropolitan areas account for ",
+      round(
+        top_10_national_summary$combined_national_share,
+        2
+      ),
+      "% of the national Indian-American population.\n",
+      "The remaining ",
+      round(
+        100 - top_10_national_summary$combined_national_share,
+        2
+      ),
+      "% live elsewhere in the United States."
+    )
+  ) +
+
+  theme_minimal() +
+
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 18
+    ),
+
+    plot.subtitle = element_text(
+      size = 11,
+      color = "grey40"
+    ),
+
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1,
+      size = 10
+    ),
+
+    axis.title = element_text(
+      size = 11
+    ),
+
+    legend.position = "none",
+
+    panel.grid.major.x = element_blank(),
+
+    panel.grid.minor = element_blank(),
+
+    plot.caption = element_text(
+      size = 9,
+      color = "grey40",
+      hjust = 0
+    ),
+
+    plot.margin = margin(15, 15, 15, 15)
+  )
+
+
+# Step 12: Combine both visualizations using patchwork
+
+linked_national_visualization <-
+  (linked_national_map /
+     linked_national_chart) +
+
+  plot_layout(
+    heights = c(1.2, 1)
+  ) +
+
+  plot_annotation(
+    caption = paste0(
+      "Source: US Census Bureau, 2024 ACS 5-year estimates ",
+      "and Census cartographic boundaries."
+    ),
+
+    theme = theme(
+      plot.caption = element_text(
+        size = 9,
+        color = "grey40",
+        hjust = 0
+      )
+    )
+  )
+
+
+# Step 13: Validate shared metropolitan identifiers
+
+linked_national_validation <- linked_national_distribution |>
+  summarise(
+    total_bars = n(),
+
+    unique_ids = n_distinct(GEOID),
+
+    matched_map_ids = sum(
+      GEOID %in% linked_national_map_data$GEOID
+    ),
+
+    unmatched_map_ids = sum(
+      !GEOID %in% linked_national_map_data$GEOID
+    )
+  )
+
+print(linked_national_validation)
+
+
+# Step 14: Enable linked interactive functionality
+
+linked_national_widget <- girafe(
+  ggobj = linked_national_visualization,
+
+  width_svg = 12,
+  height_svg = 12,
+
+  options = list(
+
+    opts_hover(
+      css = paste0(
+        "stroke:#35B779;",
+        "stroke-width:2px;",
+        "cursor:pointer;"
+      )
+    ),
+
+    opts_hover_inv(
+      css = "opacity:0.35;"
+    ),
+
+    opts_tooltip(
+      css = paste0(
+        "background-color:white;",
+        "color:#440154;",
+        "padding:12px;",
+        "border:1px solid #440154;",
+        "border-radius:6px;",
+        "font-size:12px;",
+        "white-space:pre-line;"
+      )
+    ),
+
+    opts_sizing(
+      rescale = TRUE
+    )
+  )
+)
+
+
+# Step 15: Display the final linked visualization
+
+linked_national_widget
+```
+
+Saving the Visual:
+
+```{r}
+# Step 1: Create a folder for saved visualizations
+
+dir.create("figures", showWarnings = FALSE)
+
+
+# Step 2: Save the linked interactive HTML visualization
+
+htmlwidgets::saveWidget(
+  widget = linked_national_widget,
+  file = "figures/linked_national_distribution.html",
+  selfcontained = TRUE
+)
+
+
+# Step 3: Save a high-resolution static image
+
+ggsave(
+  filename = "figures/linked_national_distribution.png",
+  plot = linked_national_visualization,
+  width = 12,
+  height = 12,
+  units = "in",
+  dpi = 300,
+  bg = "white"
+)
+
+
+# Step 4: Save the reusable interactive R object
+
+saveRDS(
+  linked_national_widget,
+  file = "figures/linked_national_distribution.rds"
+)
+
+
+# Step 5: Verify that the files have been saved
+
+list.files("figures")
+```
+
+
+
+
+# AI Usage Statement
+
+::: {.callout-note title="AI Usage Statement" collapse="true"}
+
+ChatGPT and Gemini were used to help write and correct the code/syntax in this project. Additionally, ChatGPT and Gemini were used to brainstorm ideas on different ways to analyze open-ended questions. All non-code text was generated without the use of any Generative AI tools. 
+
+:::

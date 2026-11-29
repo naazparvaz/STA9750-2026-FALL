@@ -1,0 +1,56 @@
+---
+title: "Peer Feedback MP00"
+author: "Naaz Parvaz"
+format: typst
+---
+peer_feedback_assignment_1:
+  issue_number: 2
+  issue_owner: suekelj
+  issue_ok: yes
+  issue_status: OK
+  overall_comments:
+    positive: The theme is very catchy.
+    negative: The website serves as a placeholder for future assignments which is great but adding
+      some more content to the homepage would be helpful.
+    advice: Adding more content and personalizing it. Some things you could do:
+    1. Adding an introduction to show who you are, what you study, or what your interests are.
+      2. Adding a photo to personalize your site a litte more.
+      3. Adding links to your resume, portfolio or social media like LinkedIn might be helpful if people want to connect with you.
+  scores: []
+  mp_number: 0
+peer_feedback_assignment_2:
+  issue_number: 9
+  issue_owner: meng2026bc
+  issue_ok: yes
+  issue_status: OK
+  overall_comments:
+    positive: I really like how you organized the navigation bar with separate tabs
+      for the Home page and each Mini-Project. It makes the website feel organized
+      and makes it easy to find each project. The theme is also clean and readable.
+    negative: The homepage could have more personal content, like a short introduction,
+      academic and/or professional interests, career goals, and relevant links.
+    advice: |-
+      1. Adding an introduction to show who you are, what you study, or what your interests are.
+      2. Adding a photo to personalize your site a litte more.
+      3. Adding links to your resume, portfolio or social media like LinkedIn might be helpful if people want to connect with you.
+  scores: []
+  mp_number: 0
+peer_feedback_assignment_3:
+  issue_number: 45
+  issue_owner: alexjacob0888
+  issue_ok: yes
+  issue_status: OK
+  overall_comments:
+    positive: The theme is clean and readable. I like the navigation menu at the top
+      of the website with separate tabs for the Home page and each Mini-Project. It
+      makes the site easy to navigate and find the different projects.
+    negative: One area for improvement would be adding more personal content to the
+      homepage.
+    advice: |-
+      1. Adding an intro to share a little more about yourelf and your background.
+      2. Adding a picture of yourself to personalize the site.
+      3. Adding links to you resume, LinkedIn or portfolio could help people connect with you.
+  scores: []
+  mp_number: 0
+evaluator: naazparvaz
+
