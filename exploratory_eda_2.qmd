@@ -1,0 +1,830 @@
+---
+title: "Exploratory EDA 2"
+---
+
+
+## Dataset 1
+```{r}
+library(readr)
+library(dplyr)
+
+# Load Dataset 1
+analytic_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/analytic_data2023.csv", locale = locale(encoding = "Latin1"))
+
+# Define key variable
+pcp_col <- "Primary Care Physicians raw value"
+
+# 1. Total records check
+total_counties <- nrow(analytic_data)
+cat("Total counties in Dataset 1:", total_counties, "\n")
+
+# 2. Missingness check
+missing_pcp <- sum(is.na(analytic_data[[pcp_col]]))
+pct_missing_pcp <- mean(is.na(analytic_data[[pcp_col]])) * 100
+cat("Missing Primary Care Physician values:", missing_pcp, sprintf("(%.2f%%)\n", pct_missing_pcp))
+
+# 3. Summary statistics (excluding NA)
+summary_stats <- analytic_data %>%
+  summarize(
+    Mean = mean(.data[[pcp_col]], na.rm = TRUE),
+    Median = median(.data[[pcp_col]], na.rm = TRUE),
+    Min = min(.data[[pcp_col]], na.rm = TRUE),
+    Max = max(.data[[pcp_col]], na.rm = TRUE),
+    SD = sd(.data[[pcp_col]], na.rm = TRUE)
+  )
+
+print(summary_stats)
+
+```
+
+
+## Dataset 2
+
+```{r}
+# Load required libraries
+library(readr)
+library(dplyr)
+
+# 1. Load Dataset 2
+medicare_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/medicare_county_2023.csv", locale = locale(encoding = "Latin1"))
+
+# 2. Filter for county level and "All" ages
+medicare_county <- medicare_data %>%
+  filter(BENE_GEO_LVL == "County", BENE_AGE_LVL == "All")
+
+# Define key variable
+er_col <- "ER_VISITS_PER_1000_BENES"
+
+# 3. Total records check
+total_records <- nrow(medicare_county)
+cat("Total county records in Dataset 2:", total_records, "\n")
+
+# 4. Handle missingness / suppressed values ('*' in Medicare data)
+# Convert column to numeric (suppressed values like '*' will automatically become NA)
+er_numeric <- suppressWarnings(as.numeric(medicare_county[[er_col]]))
+missing_er <- sum(is.na(er_numeric))
+pct_missing_er <- mean(is.na(er_numeric)) * 100
+
+cat("Missing or suppressed ER visit values:", missing_er, sprintf("(%.2f%%)\n", pct_missing_er))
+
+# 5. Summary statistics (excluding NA)
+summary_stats_er <- data.frame(
+  Mean = mean(er_numeric, na.rm = TRUE),
+  Median = median(er_numeric, na.rm = TRUE),
+  Min = min(er_numeric, na.rm = TRUE),
+  Max = max(er_numeric, na.rm = TRUE),
+  SD = sd(er_numeric, na.rm = TRUE)
+)
+
+print(summary_stats_er)
+
+```
+
+## Merge Datasets
+```{r}
+# 1. Format FIPS in Dataset 1 (County Health Rankings)
+analytic_data <- analytic_data %>%
+  mutate(FIPS = sprintf("%05d", `5-digit FIPS Code`))
+
+# 2. Filter and Format FIPS in Dataset 2 (Medicare Data)
+medicare_county <- medicare_data %>%
+  filter(BENE_GEO_LVL == "County", BENE_AGE_LVL == "All") %>%
+  mutate(FIPS = sprintf("%05d", as.numeric(BENE_GEO_CD))) # Added as.numeric() here!
+
+# 3. Join the datasets by FIPS code
+merged_df <- inner_join(
+  analytic_data %>% select(FIPS, Name, `State Abbreviation`, `Primary Care Physicians raw value`),
+  medicare_county %>% select(FIPS, ER_VISITS_PER_1000_BENES),
+  by = "FIPS"
+)
+
+head(merged_df)
+```
+
+
+```{r}
+# 1. Load Datasets
+analytic_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/analytic_data2023.csv", locale = locale(encoding = "Latin1"))
+medicare_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/medicare_county_2023.csv", locale = locale(encoding = "Latin1"))
+
+# 2. Format FIPS codes
+analytic_data <- analytic_data %>%
+  mutate(FIPS = sprintf("%05d", `5-digit FIPS Code`))
+
+medicare_county <- medicare_data %>%
+  filter(BENE_GEO_LVL == "County", BENE_AGE_LVL == "All") %>%
+  mutate(FIPS = sprintf("%05d", as.numeric(BENE_GEO_CD)))
+
+# Define key variables
+pcp_col <- "Primary Care Physicians raw value"
+er_col <- "ER_VISITS_PER_1000_BENES"
+
+# Prepare Medicare ER data (convert suppressed '*' to NA)
+medicare_county$ER_Visits_Num <- suppressWarnings(as.numeric(medicare_county[[er_col]]))
+
+# 3. Merge Datasets by FIPS
+merged_df <- inner_join(
+  analytic_data %>% select(FIPS, Name, `State Abbreviation`, all_of(pcp_col)),
+  medicare_county %>% select(FIPS, ER_Visits_Num),
+  by = "FIPS"
+)
+
+# 4. Create complete_cases dataset (Removes rows with missing values)
+complete_cases <- merged_df %>% filter(!is.na(.data[[pcp_col]]) & !is.na(ER_Visits_Num))
+
+# 5. NOW RUN THE DIAGNOSTIC CHECK:
+total_analytic <- nrow(analytic_data)
+total_medicare <- nrow(medicare_county)
+total_merged_rows <- nrow(merged_df)
+complete_rows <- nrow(complete_cases)
+
+cat("--- MERGE DIAGNOSTICS REPORT ---\n")
+cat("Total counties in Dataset 1 (Rankings):", total_analytic, "\n")
+cat("Total counties in Dataset 2 (Medicare):", total_medicare, "\n")
+cat("Total successfully merged by FIPS:", total_merged_rows, "\n")
+cat("Complete cases (no missing values in either variable):", complete_rows, "\n")
+cat("Percentage of complete data usable for analysis:", sprintf("%.2f%%\n", (complete_rows / total_analytic) * 100))
+
+```
+
+
+## Summary Statistics
+
+```{r}
+# Create a clean summary statistics table for both variables
+summary_table <- data.frame(
+  Variable = c("Primary Care Physician Rate", "Medicare ER Visits per 1,000 Beneficiaries"),
+  Count = c(sum(!is.na(complete_cases[[pcp_col]])), sum(!is.na(complete_cases$ER_Visits_Num))),
+  Mean = c(mean(complete_cases[[pcp_col]], na.rm = TRUE), mean(complete_cases$ER_Visits_Num, na.rm = TRUE)),
+  Median = c(median(complete_cases[[pcp_col]], na.rm = TRUE), median(complete_cases$ER_Visits_Num, na.rm = TRUE)),
+  Std_Dev = c(sd(complete_cases[[pcp_col]], na.rm = TRUE), sd(complete_cases$ER_Visits_Num, na.rm = TRUE)),
+  Min = c(min(complete_cases[[pcp_col]], na.rm = TRUE), min(complete_cases$ER_Visits_Num, na.rm = TRUE)),
+  Max = c(max(complete_cases[[pcp_col]], na.rm = TRUE), max(complete_cases$ER_Visits_Num, na.rm = TRUE))
+)
+
+# Print the table cleanly in the console
+print(summary_table)
+
+```
+
+
+## Basic Visuals
+
+```{r}
+library(gt)
+library(dplyr)
+
+# 1. Top 5 & Bottom 5 for Primary Care Physician Availability
+pcp_ranked <- complete_cases %>% arrange(desc(.data[[pcp_col]]))
+top_pcp_tbl <- head(pcp_ranked, 5) %>% select(Name, `State Abbreviation`, all_of(pcp_col))
+bottom_pcp_tbl <- tail(pcp_ranked %>% filter(.data[[pcp_col]] > 0), 5) %>% select(Name, `State Abbreviation`, all_of(pcp_col))
+
+# Format as gt tables
+gt(top_pcp_tbl) %>% 
+  tab_header(title = "Top 5 Counties with Highest Physician Availability") %>%
+  fmt_number(columns = all_of(pcp_col), decimals = 6)
+
+gt(bottom_pcp_tbl) %>% 
+  tab_header(title = "Top 5 Counties with Lowest Physician Availability") %>%
+  fmt_number(columns = all_of(pcp_col), decimals = 6)
+
+# 2. Top 5 & Bottom 5 for Medicare ER Utilization
+er_ranked <- complete_cases %>% arrange(desc(ER_Visits_Num))
+top_er_tbl <- head(er_ranked, 5) %>% select(Name, `State Abbreviation`, ER_Visits_Num)
+bottom_er_tbl <- tail(er_ranked, 5) %>% select(Name, `State Abbreviation`, ER_Visits_Num)
+
+# Format as gt tables
+gt(top_er_tbl) %>% 
+  tab_header(title = "Top 5 Counties with Highest ER Utilization") %>%
+  fmt_number(columns = ER_Visits_Num, decimals = 2)
+
+gt(bottom_er_tbl) %>% 
+  tab_header(title = "Top 5 Counties with Lowest ER Utilization") %>%
+  fmt_number(columns = ER_Visits_Num, decimals = 2)
+
+```
+
+
+```{r}
+library(readr)
+library(dplyr)
+library(gt)
+
+# 1. Load Datasets using your folder path
+analytic_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/analytic_data2023.csv", locale = locale(encoding = "Latin1"))
+medicare_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/medicare_county_2023.csv", locale = locale(encoding = "Latin1"))
+
+# 2. Format FIPS codes
+analytic_data <- analytic_data %>%
+  mutate(FIPS = sprintf("%05d", `5-digit FIPS Code`),
+         PCP_Per_1000 = `Primary Care Physicians raw value` * 1000) # Calculate per 1,000 residents
+
+medicare_county <- medicare_data %>%
+  filter(BENE_GEO_LVL == "County", BENE_AGE_LVL == "All") %>%
+  mutate(FIPS = sprintf("%05d", as.numeric(BENE_GEO_CD)))
+
+medicare_county$ER_Visits_Num <- suppressWarnings(as.numeric(medicare_county$ER_VISITS_PER_1000_BENES))
+
+# 3. Merge Datasets
+merged_df <- inner_join(
+  analytic_data %>% select(FIPS, Name, `State Abbreviation`, `Primary Care Physicians raw value`, PCP_Per_1000, `Ratio of population to primary care physicians.`),
+  medicare_county %>% select(FIPS, ER_Visits_Num),
+  by = "FIPS"
+) %>% filter(!is.na(`Primary Care Physicians raw value`) & !is.na(ER_Visits_Num))
+
+# 4. Select Top 3 and Bottom 3 Counties for demonstration
+top_counties <- merged_df %>% arrange(desc(PCP_Per_1000)) %>% head(3)
+bottom_counties <- merged_df %>% filter(`Primary Care Physicians raw value` > 0) %>% arrange(PCP_Per_1000) %>% head(3)
+combined_table_data <- bind_rows(top_counties, bottom_counties) %>%
+  select(Name, `State Abbreviation`, PCP_Per_1000, `Ratio of population to primary care physicians.`, ER_Visits_Num)
+
+# 5. Build the professional gt table
+gt_table <- combined_table_data %>%
+  gt() %>%
+  tab_header(
+    title = md("**County Physician Availability & ER Utilization Summary**"),
+    subtitle = "Comparing Per-Capita Rates and Population Ratios"
+  ) %>%
+  cols_label(
+    Name = "County Name",
+    `State Abbreviation` = "State",
+    PCP_Per_1000 = "Physicians per 1,000 Residents",
+    `Ratio of population to primary care physicians.` = "Population-to-Physician Ratio",
+    ER_Visits_Num = "Medicare ER Visits per 1,000 Beneficiaries"
+  ) %>%
+  fmt_number(
+    columns = c(PCP_Per_1000, ER_Visits_Num),
+    decimals = 2
+  ) %>%
+  fmt_number(
+    columns = `Ratio of population to primary care physicians.`,
+    decimals = 1
+  ) %>%
+  tab_options(
+    table.font.names = "Arial",
+    heading.align = "center"
+  )
+
+# Print table in R Studio viewer
+gt_table
+```
+
+
+```{r}
+
+library(readr)
+library(dplyr)
+library(gt)
+
+# 1. Load Datasets using your exact folder path
+analytic_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/analytic_data2023.csv", locale = locale(encoding = "Latin1"))
+medicare_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/medicare_county_2023.csv", locale = locale(encoding = "Latin1"))
+
+# 2. Format FIPS codes & calculate Physicians per 1,000 Residents
+analytic_data <- analytic_data %>%
+  mutate(
+    FIPS = sprintf("%05d", `5-digit FIPS Code`),
+    PCP_Per_1000 = `Primary Care Physicians raw value` * 1000
+  )
+
+medicare_county <- medicare_data %>%
+  filter(BENE_GEO_LVL == "County", BENE_AGE_LVL == "All") %>%
+  mutate(FIPS = sprintf("%05d", as.numeric(BENE_GEO_CD)))
+
+medicare_county$ER_Visits_Num <- suppressWarnings(as.numeric(medicare_county$ER_VISITS_PER_1000_BENES))
+
+# 3. Merge Datasets
+merged_df <- inner_join(
+  analytic_data %>% select(FIPS, Name, `State Abbreviation`, `Primary Care Physicians raw value`, PCP_Per_1000, `Ratio of population to primary care physicians.`),
+  medicare_county %>% select(FIPS, ER_Visits_Num),
+  by = "FIPS"
+) %>% filter(!is.na(`Primary Care Physicians raw value`) & !is.na(ER_Visits_Num))
+
+
+# ==============================================================================
+# TABLE 1: Top 5 Counties with Most Physician Availability
+# ==============================================================================
+tbl1_data <- merged_df %>%
+  arrange(desc(PCP_Per_1000)) %>%
+  head(5) %>%
+  select(Name, `State Abbreviation`, PCP_Per_1000, `Ratio of population to primary care physicians.`)
+
+tbl_1 <- tbl1_data %>%
+  gt() %>%
+  tab_header(
+    title = md("**Top 5 Counties with Highest Physician Availability**"),
+    subtitle = "Ranked by Primary Care Physicians per 1,000 Residents"
+  ) %>%
+  cols_label(
+    Name = "County Name",
+    `State Abbreviation` = "State",
+    PCP_Per_1000 = "Physicians per 1,000 Residents",
+    `Ratio of population to primary care physicians.` = "Population-to-Physician Ratio"
+  ) %>%
+  fmt_number(columns = PCP_Per_1000, decimals = 2) %>%
+  fmt_number(columns = `Ratio of population to primary care physicians.`, decimals = 1)
+
+print(tbl_1)
+
+
+# ==============================================================================
+# TABLE 2: Top 5 Counties with Least Physician Availability
+# ==============================================================================
+tbl2_data <- merged_df %>%
+  filter(PCP_Per_1000 > 0) %>%
+  arrange(PCP_Per_1000) %>%
+  head(5) %>%
+  select(Name, `State Abbreviation`, PCP_Per_1000, `Ratio of population to primary care physicians.`)
+
+tbl_2 <- tbl2_data %>%
+  gt() %>%
+  tab_header(
+    title = md("**Top 5 Counties with Lowest Physician Availability**"),
+    subtitle = "Excludes counties with zero/suppressed provider counts"
+  ) %>%
+  cols_label(
+    Name = "County Name",
+    `State Abbreviation` = "State",
+    PCP_Per_1000 = "Physicians per 1,000 Residents",
+    `Ratio of population to primary care physicians.` = "Population-to-Physician Ratio"
+  ) %>%
+  fmt_number(columns = PCP_Per_1000, decimals = 3) %>%
+  fmt_number(columns = `Ratio of population to primary care physicians.`, decimals = 0)
+
+print(tbl_2)
+
+
+# ==============================================================================
+# TABLE 3: Top 5 Counties with Most ER Utilization
+# ==============================================================================
+tbl3_data <- merged_df %>%
+  arrange(desc(ER_Visits_Num)) %>%
+  head(5) %>%
+  select(Name, `State Abbreviation`, ER_Visits_Num)
+
+tbl_3 <- tbl3_data %>%
+  gt() %>%
+  tab_header(
+    title = md("**Top 5 Counties with Highest Emergency Department Utilization**"),
+    subtitle = "Medicare ER Visits per 1,000 Beneficiaries (2023)"
+  ) %>%
+  cols_label(
+    Name = "County Name",
+    `State Abbreviation` = "State",
+    ER_Visits_Num = "Medicare ER Visits per 1,000 Beneficiaries"
+  ) %>%
+  fmt_number(columns = ER_Visits_Num, decimals = 2)
+
+print(tbl_3)
+
+
+# ==============================================================================
+# TABLE 4: Top 5 Counties with Least ER Utilization
+# ==============================================================================
+tbl4_data <- merged_df %>%
+  arrange(ER_Visits_Num) %>%
+  head(5) %>%
+  select(Name, `State Abbreviation`, ER_Visits_Num)
+
+tbl_4 <- tbl4_data %>%
+  gt() %>%
+  tab_header(
+    title = md("**Top 5 Counties with Lowest Emergency Department Utilization**"),
+    subtitle = "Medicare ER Visits per 1,000 Beneficiaries (2023)"
+  ) %>%
+  cols_label(
+    Name = "County Name",
+    `State Abbreviation` = "State",
+    ER_Visits_Num = "Medicare ER Visits per 1,000 Beneficiaries"
+  ) %>%
+  fmt_number(columns = ER_Visits_Num, decimals = 2)
+
+print(tbl_4)
+```
+```{r}
+library(readr)
+library(dplyr)
+library(gt)
+
+# 1. Load Datasets
+analytic_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/analytic_data2023.csv", locale = locale(encoding = "Latin1"))
+medicare_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/medicare_county_2023.csv", locale = locale(encoding = "Latin1"))
+
+# 2. Format FIPS codes & calculate metrics
+analytic_data <- analytic_data %>%
+  mutate(
+    FIPS = sprintf("%05d", `5-digit FIPS Code`),
+    PCP_Per_1000 = `Primary Care Physicians raw value` * 1000
+  )
+
+medicare_county <- medicare_data %>%
+  filter(BENE_GEO_LVL == "County", BENE_AGE_LVL == "All") %>%
+  mutate(FIPS = sprintf("%05d", as.numeric(BENE_GEO_CD)))
+
+medicare_county$ER_Visits_Num <- suppressWarnings(as.numeric(medicare_county$ER_VISITS_PER_1000_BENES))
+
+# 3. Merge Datasets
+merged_df <- inner_join(
+  analytic_data %>% select(FIPS, Name, `State Abbreviation`, `Primary Care Physicians raw value`, PCP_Per_1000, `Ratio of population to primary care physicians.`),
+  medicare_county %>% select(FIPS, ER_Visits_Num),
+  by = "FIPS"
+) %>% filter(!is.na(`Primary Care Physicians raw value`) & !is.na(ER_Visits_Num))
+
+
+# ==============================================================================
+# TABLE 1: Top 5 Counties with Most Physician Availability (+ ER Utilization)
+# ==============================================================================
+tbl1_data <- merged_df %>%
+  arrange(desc(PCP_Per_1000)) %>%
+  head(5) %>%
+  select(Name, `State Abbreviation`, PCP_Per_1000, `Ratio of population to primary care physicians.`, ER_Visits_Num)
+
+gt_1 <- tbl1_data %>%
+  gt() %>%
+  tab_header(
+    title = md("**Top 5 Counties with Highest Physician Availability**"),
+    subtitle = "Showing Physician Supply Metrics and Medicare ER Utilization"
+  ) %>%
+  cols_label(
+    Name = "County Name",
+    `State Abbreviation` = "State",
+    PCP_Per_1000 = "Physicians per 1,000 Residents",
+    `Ratio of population to primary care physicians.` = "Population-to-Physician Ratio",
+    ER_Visits_Num = "Medicare ER Visits per 1,000 Beneficiaries"
+  ) %>%
+  fmt_number(columns = c(PCP_Per_1000, ER_Visits_Num), decimals = 2) %>%
+  fmt_number(columns = `Ratio of population to primary care physicians.`, decimals = 1)
+
+print(gt_1)
+
+
+# ==============================================================================
+# TABLE 2: Top 5 Counties with Least Physician Availability (+ ER Utilization)
+# ==============================================================================
+tbl2_data <- merged_df %>%
+  filter(PCP_Per_1000 > 0) %>%
+  arrange(PCP_Per_1000) %>%
+  head(5) %>%
+  select(Name, `State Abbreviation`, PCP_Per_1000, `Ratio of population to primary care physicians.`, ER_Visits_Num)
+
+gt_2 <- tbl2_data %>%
+  gt() %>%
+  tab_header(
+    title = md("**Top 5 Counties with Lowest Physician Availability**"),
+    subtitle = "Showing Physician Supply Metrics and Medicare ER Utilization"
+  ) %>%
+  cols_label(
+    Name = "County Name",
+    `State Abbreviation` = "State",
+    PCP_Per_1000 = "Physicians per 1,000 Residents",
+    `Ratio of population to primary care physicians.` = "Population-to-Physician Ratio",
+    ER_Visits_Num = "Medicare ER Visits per 1,000 Beneficiaries"
+  ) %>%
+  fmt_number(columns = PCP_Per_1000, decimals = 3) %>%
+  fmt_number(columns = `Ratio of population to primary care physicians.`, decimals = 0) %>%
+  fmt_number(columns = ER_Visits_Num, decimals = 2)
+
+print(gt_2)
+
+
+# ==============================================================================
+# TABLE 3: Top 5 Counties with Most ER Utilization (+ Physician Metrics)
+# ==============================================================================
+tbl3_data <- merged_df %>%
+  arrange(desc(ER_Visits_Num)) %>%
+  head(5) %>%
+  select(Name, `State Abbreviation`, ER_Visits_Num, PCP_Per_1000, `Ratio of population to primary care physicians.`)
+
+gt_3 <- tbl3_data %>%
+  gt() %>%
+  tab_header(
+    title = md("**Top 5 Counties with Highest Emergency Department Utilization**"),
+    subtitle = "Showing ER Visits alongside Physician Supply Metrics"
+  ) %>%
+  cols_label(
+    Name = "County Name",
+    `State Abbreviation` = "State",
+    ER_Visits_Num = "Medicare ER Visits per 1,000 Beneficiaries",
+    PCP_Per_1000 = "Physicians per 1,000 Residents",
+    `Ratio of population to primary care physicians.` = "Population-to-Physician Ratio"
+  ) %>%
+  fmt_number(columns = ER_Visits_Num, decimals = 2) %>%
+  fmt_number(columns = PCP_Per_1000, decimals = 3) %>%
+  fmt_number(columns = `Ratio of population to primary care physicians.`, decimals = 0)
+
+print(gt_3)
+
+
+# ==============================================================================
+# TABLE 4: Top 5 Counties with Least ER Utilization (+ Physician Metrics)
+# ==============================================================================
+tbl4_data <- merged_df %>%
+  arrange(ER_Visits_Num) %>%
+  head(5) %>%
+  select(Name, `State Abbreviation`, ER_Visits_Num, PCP_Per_1000, `Ratio of population to primary care physicians.`)
+
+gt_4 <- tbl4_data %>%
+  gt() %>%
+  tab_header(
+    title = md("**Top 5 Counties with Lowest Emergency Department Utilization**"),
+    subtitle = "Showing ER Visits alongside Physician Supply Metrics"
+  ) %>%
+  cols_label(
+    Name = "County Name",
+    `State Abbreviation` = "State",
+    ER_Visits_Num = "Medicare ER Visits per 1,000 Beneficiaries",
+    PCP_Per_1000 = "Physicians per 1,000 Residents",
+    `Ratio of population to primary care physicians.` = "Population-to-Physician Ratio"
+  ) %>%
+  fmt_number(columns = ER_Visits_Num, decimals = 2) %>%
+  fmt_number(columns = PCP_Per_1000, decimals = 3) %>%
+  fmt_number(columns = `Ratio of population to primary care physicians.`, decimals = 1)
+
+print(gt_4)
+
+```
+
+
+```{r}
+library(readr)
+library(dplyr)
+library(gt)
+
+# 1. Run statistical tests in R
+model <- lm(ER_Visits_Num ~ PCP_Per_1000, data = merged_df)
+model_summary <- summary(model)
+
+pearson_test <- cor.test(merged_df$PCP_Per_1000, merged_df$ER_Visits_Num, method = "pearson")
+spearman_test <- cor.test(
+  merged_df$PCP_Per_1000,
+  merged_df$ER_Visits_Num,
+  method = "spearman",
+  exact = FALSE
+)
+
+# 2. Build a summary data frame for the gt table
+corr_table_data <- data.frame(
+  Metric = c(
+    "Pearson Correlation Coefficient (r)",
+    "Spearman Rank Correlation (rho)",
+    "Linear Regression Slope (Beta)",
+    "Intercept",
+    "R-Squared (R²)",
+    "P-Value",
+    "Sample Size (N)"
+  ),
+  Value = c(
+    sprintf("%.4f", pearson_test$estimate),
+    sprintf("%.4f", spearman_test$estimate),
+    sprintf("%.2f", coef(model)[["PCP_Per_1000"]]),
+    sprintf("%.2f", coef(model)[["(Intercept)"]]),
+    sprintf("%.4f", model_summary$r.squared),
+    format.pval(pearson_test$p.value, eps = 0.001, digits = 3),
+    format(nobs(model), big.mark = ",")
+  ),
+  Interpretation = c(
+    "Weak negative linear association",
+    "Weak monotonic association",
+    "Change in ER visits per 1-unit increase in PCP rate",
+    "Expected ER visits when PCP rate is zero",
+    "Proportion of variance explained",
+    "Statistically significant (p < 0.001)",
+    "U.S. counties with complete data"
+  ),
+  stringsAsFactors = FALSE
+)
+
+# 3. Create the professional gt table
+corr_gt <- corr_table_data %>%
+  gt() %>%
+  tab_header(
+    title = md("**Statistical Association Summary**"),
+    subtitle = "Relationship Between Primary Care Physician Availability and Medicare ER Utilization"
+  ) %>%
+  cols_label(
+    Metric = "Statistical Measure",
+    Value = "Estimate / Result",
+    Interpretation = "Research Interpretation"
+  ) %>%
+  tab_options(
+    table.font.names = "Arial",
+    heading.align = "center"
+  )
+
+# Print table in R Studio viewer
+corr_gt
+```
+
+
+## Scatter plot for Linear Regression
+
+```{r}
+
+library(ggplot2)
+
+# Create scatter plot with a linear regression trend line
+ggplot(complete_cases, aes(x = .data[[pcp_col]], y = ER_Visits_Num)) +
+  geom_point(alpha = 0.5, color = "#2b8cbe") +
+  geom_smooth(method = "lm", color = "#e34a33", se = TRUE, linewidth = 1.2) +
+  labs(
+    title = "Primary Care Physician Availability vs. Medicare ER Utilization",
+    subtitle = "County-level analysis across U.S. counties (2023)",
+    x = "Primary Care Physicians (Raw Rate per Capita)",
+    y = "Medicare ER Visits per 1,000 Beneficiaries"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    plot.subtitle = element_text(hjust = 0.5, color = "gray40"),
+    panel.grid.minor = element_blank()
+  )
+
+# Optional: Save the plot to your computer
+# ggsave("pcp_vs_er_scatter.png", width = 8, height = 6, dpi = 300)
+
+```
+
+
+```{r}
+
+# Re-add PCP_Per_1000 to complete_cases so R recognizes it
+complete_cases <- complete_cases %>%
+  mutate(PCP_Per_1000 = `Primary Care Physicians raw value` * 1000)
+
+# Verify it works by running a simple linear model
+model <- lm(ER_Visits_Num ~ PCP_Per_1000, data = complete_cases)
+summary(model)
+
+```
+
+
+
+```{r}
+library(readr)
+library(dplyr)
+
+# 1. Load Datasets using your folder path
+analytic_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/analytic_data2023.csv", locale = locale(encoding = "Latin1"))
+medicare_data <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/medicare_county_2023.csv", locale = locale(encoding = "Latin1"))
+
+# 2. Format FIPS codes & calculate PCP rate per 1,000 residents
+analytic_data <- analytic_data %>%
+  mutate(
+    FIPS = sprintf("%05d", `5-digit FIPS Code`),
+    PCP_Per_1000 = `Primary Care Physicians raw value` * 1000
+  )
+
+medicare_county <- medicare_data %>%
+  filter(BENE_GEO_LVL == "County", BENE_AGE_LVL == "All") %>%
+  mutate(
+    FIPS = sprintf("%05d", as.numeric(BENE_GEO_CD)),
+    ER_Visits_Num = suppressWarnings(as.numeric(ER_VISITS_PER_1000_BENES)),
+    BENE_AVG_AGE = suppressWarnings(as.numeric(BENE_AVG_AGE)),
+    BENE_DUAL_PCT = suppressWarnings(as.numeric(BENE_DUAL_PCT))
+  )
+
+# 3. Merge Datasets including the control variables
+regression_df <- inner_join(
+  analytic_data %>% select(FIPS, Name, `State Abbreviation`, PCP_Per_1000),
+  medicare_county %>% select(FIPS, ER_Visits_Num, BENE_AVG_AGE, BENE_DUAL_PCT),
+  by = "FIPS"
+) %>% filter(!is.na(PCP_Per_1000) & !is.na(ER_Visits_Num) & !is.na(BENE_AVG_AGE) & !is.na(BENE_DUAL_PCT))
+
+# 4. Run the Multivariable OLS Regression Model
+multi_model <- lm(ER_Visits_Num ~ PCP_Per_1000 + BENE_AVG_AGE + BENE_DUAL_PCT, data = regression_df)
+
+# 5. View the summary of results
+summary(multi_model)
+
+```
+
+## Table 
+
+```{r}
+library(dplyr)
+library(gt)
+
+complete_cases <- complete_cases %>%
+  mutate(
+    PCP_Per_1000 = `Primary Care Physicians raw value` * 1000,
+    Access_Group = factor(
+      ntile(PCP_Per_1000, 4),
+      levels = c(1, 2, 3, 4),
+      labels = c("Low Access", "Moderate Access", "High Access", "Very High Access")
+    )
+  )
+
+table_summary <- complete_cases %>%
+  group_by(Access_Group) %>%
+  summarize(
+    County_Count = n(),
+    Avg_PCP_Per_1000 = mean(PCP_Per_1000, na.rm = TRUE),
+    Avg_ER = mean(ER_Visits_Num, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+table_summary %>%
+  gt() %>%
+  tab_header(
+    title = md("**How County Doctor Access Relates to Emergency Room Visits**"),
+    subtitle = "Dividing U.S. counties into four equal groups based on primary care availability"
+  ) %>%
+  cols_label(
+    Access_Group = "Doctor Access Level",
+    County_Count = "Number of Counties",
+    Avg_PCP_Per_1000 = "Avg. Doctors / 1,000 Residents",
+    Avg_ER = "Avg. ER Visits (per 1,000 Patients)"
+  ) %>%
+  fmt_integer(columns = County_Count) %>%
+  fmt_number(columns = Avg_PCP_Per_1000, decimals = 2) %>%
+  fmt_number(columns = Avg_ER, decimals = 1) %>%
+  tab_options(
+    table.font.names = "Arial",
+    heading.align = "center"
+  )
+```
+
+## Counties with higher physician availability have fewer ER visits
+```{r}
+library(ggplot2)
+library(dplyr)
+
+# 1. Create Access Categories (Dividing counties into 4 equal groups)
+complete_cases <- complete_cases %>%
+  mutate(Access_Group = ntile(PCP_Per_1000, 4)) %>%
+  mutate(Access_Group = factor(Access_Group, 
+                               levels = c(1, 2, 3, 4), 
+                               labels = c("Low Access", "Moderate Access", "High Access", "Very High Access")))
+
+# 2. Calculate average ER visits for each group
+group_summary <- complete_cases %>%
+  group_by(Access_Group) %>%
+  summarize(Avg_ER_Visits = mean(ER_Visits_Num, na.rm = TRUE))
+
+# 3. Create a clean, intuitive bar chart
+ggplot(group_summary, aes(x = Access_Group, y = Avg_ER_Visits, fill = Access_Group)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = sprintf("%.1f", Avg_ER_Visits)), vjust = -0.5, size = 4, fontface = "bold") +
+  scale_fill_brewer(palette = "Blues") +
+  labs(
+    title = "Average Emergency Room Visits by County Doctor Access Level",
+    subtitle = "Counties with more primary care doctors see fewer emergency room visits",
+    x = "County Primary Care Doctor Availability",
+    y = "Avg. Medicare ER Visits (per 1,000 Beneficiaries)"
+  ) +
+  ylim(0, 700) +
+  theme_minimal(base_size = 13) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    plot.subtitle = element_text(hjust = 0.5, color = "gray40"),
+    panel.grid.major.x = element_blank()
+  )
+
+```
+
+
+
+```{r}
+library(ggplot2)
+library(dplyr)
+
+# Calculate state-level averages
+state_summary <- regression_df %>%
+  group_by(`State Abbreviation`) %>%
+  summarize(
+    Avg_ER_Visits = mean(ER_Visits_Num, na.rm = TRUE),
+    Avg_PCP = mean(PCP_Per_1000, na.rm = TRUE),
+    County_Count = n()
+  ) %>%
+  filter(County_Count >= 3) # Keep states with at least 3 counties
+
+top_bot_states <- bind_rows(
+  state_summary %>% arrange(desc(Avg_ER_Visits)) %>% head(5) %>% mutate(Category = "Highest ER Usage"),
+  state_summary %>% arrange(Avg_ER_Visits) %>% head(5) %>% mutate(Category = "Lowest ER Usage")
+)
+
+# Horizontal bar chart comparing states
+ggplot(top_bot_states, aes(x = reorder(`State Abbreviation`, Avg_ER_Visits), y = Avg_ER_Visits, fill = Category)) +
+  geom_col(width = 0.6) +
+  geom_text(aes(label = sprintf("%.1f", Avg_ER_Visits)), hjust = -0.2, fontface = "bold", size = 3.8) +
+  coord_flip() +
+  scale_fill_manual(values = c("Highest ER Usage" = "#e34a33", "Lowest ER Usage" = "#2b8cbe")) +
+  labs(
+    title = "States with Highest vs. Lowest Average Medicare ER Utilization",
+    subtitle = "Average ER visits per 1,000 Medicare beneficiaries by state (2023)",
+    x = "State",
+    y = "Avg. Medicare ER Visits (per 1,000 Beneficiaries)"
+  ) +
+  ylim(0, 800) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    plot.subtitle = element_text(hjust = 0.5, color = "gray40"),
+    legend.position = "bottom",
+    legend.title = element_blank()
+  )
+
+```
+
+
+

@@ -1,0 +1,238 @@
+---
+title: "Emergency EDA"
+---
+
+```{r}
+
+# Install packages if you haven't already:
+# install.packages("tidyverse")
+# install.packages("skimr")
+
+library(tidyverse)
+library(skimr)
+```
+
+```{r}
+cms_raw   <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/cms_ed_data.csv")
+kff_women <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/kff_women_uninsured.csv")
+kff_men   <- read_csv("/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/kff_men_uninsured.csv")
+```
+
+
+``` {r}
+library(tidyverse)
+library(janitor)
+
+# 1. Inspect column names to ensure we target the right variables
+colnames(cms_raw)
+colnames(kff_women)
+
+# -------------------------------------------------------------------
+# 2. Clean KFF Women & Men Uninsured Datasets
+# -------------------------------------------------------------------
+# Clean KFF Women data
+kff_women_clean <- kff_women %>%
+  clean_names() %>%
+  # Select Location and Uninsured columns
+  select(location, uninsured) %>%
+  # Remove '%' sign and convert to numeric if it's stored as text
+  mutate(
+    uninsured_pct_women = as.numeric(str_remove_all(uninsured, "%"))
+  ) %>%
+  select(location, uninsured_pct_women)
+
+# Clean KFF Men data
+kff_men_clean <- kff_men %>%
+  clean_names() %>%
+  select(location, uninsured) %>%
+  mutate(
+    uninsured_pct_men = as.numeric(str_remove_all(uninsured, "%"))
+  ) %>%
+  select(location, uninsured_pct_men)
+
+# Combine KFF data and calculate the gender insurance gap
+kff_combined <- kff_women_clean %>%
+  left_join(kff_men_clean, by = "location") %>%
+  mutate(
+    gender_uninsured_gap = uninsured_pct_men - uninsured_pct_women
+  ) %>%
+  rename(state_name = location)
+
+# -------------------------------------------------------------------
+# 3. Clean and Summarize CMS Emergency Department Data
+# -------------------------------------------------------------------
+# Let's check what measure IDs are available first (optional check)
+cms_raw %>%
+  clean_names() %>%
+  distinct(measure_id, measure_name) %>%
+  head(10)
+
+# Filter for ED wait time/stay measure (OP_18a) and aggregate to State level
+cms_state_summary <- cms_raw %>%
+  clean_names() %>%
+  # Filter for ED throughput measure (Average time spent in ED)
+  filter(measure_id == "OP_18a") %>%
+  mutate(score_numeric = as.numeric(score)) %>%
+  filter(!is.na(score_numeric)) %>%
+  group_by(state) %>%
+  summarise(
+    hospitals_reporting = n(),
+    avg_ed_stay_mins = mean(score_numeric, na.rm = TRUE),
+    median_ed_stay_mins = median(score_numeric, na.rm = TRUE)
+  )
+
+# -------------------------------------------------------------------
+# 4. Final Master Join
+# -------------------------------------------------------------------
+# Note: CMS uses state abbreviations (e.g., "NY"), while KFF uses full names ("New York").
+# We need a quick crosswalk or we can join if KFF has state abbreviations. 
+# Let's check what the 'state_name' column looks like in KFF:
+head(kff_combined$state_name)
+```
+
+
+```{r}
+# -------------------------------------------------------------------
+# 4. Final Master Join with State Abbreviation Bridge
+# -------------------------------------------------------------------
+
+# Create a state lookup table using R's built-in state vectors
+state_crosswalk <- tibble(
+  state_name = c(state.name, "District of Columbia"),
+  state_abb  = c(state.abb, "DC")
+)
+
+# Clean KFF data, add abbreviations, filter out national totals, and join
+master_df <- kff_combined %>%
+  # Filter out "United States" or non-state rows
+  filter(state_name %in% state_crosswalk$state_name) %>%
+  # Add 2-letter state code column
+  left_join(state_crosswalk, by = "state_name") %>%
+  # Join with CMS summary by state abbreviation
+  left_join(cms_state_summary, by = c("state_abb" = "state"))
+
+# -------------------------------------------------------------------
+# 5. Inspect Your Final Clean Dataset!
+# -------------------------------------------------------------------
+glimpse(master_df)
+head(master_df, 52)
+```
+
+
+```{r}
+# Create processed directory if needed
+if (!dir.exists("data/processed")) {
+  dir.create("data/processed", recursive = TRUE)
+}
+
+# Save master dataset as CSV
+write_csv(master_df, "data/processed/master_er_uninsured_data.csv")
+message("Saved master dataset to data/processed/master_er_uninsured_data.csv")
+
+```
+
+```{r}
+library(tidyverse)
+
+# Load master dataset
+master_df <- read_csv("data/processed/master_er_uninsured_data.csv")
+
+# -------------------------------------------------------------------
+# Chart 1: Top 5 & Bottom 5 States by Men's Uninsured Rate
+# -------------------------------------------------------------------
+top_bottom_states <- master_df %>%
+  arrange(desc(uninsured_pct_men)) %>%
+  slice(c(1:5, (n()-4):n())) %>%
+  mutate(category = ifelse(row_number() <= 5, "Highest 5", "Lowest 5"))
+
+ggplot(top_bottom_states, aes(x = reorder(state_name, uninsured_pct_men), y = uninsured_pct_men, fill = category)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  scale_fill_manual(values = c("Highest 5" = "#d95f02", "Lowest 5" = "#7570b3")) +
+  labs(
+    title = "Top 5 Highest and Lowest States: Uninsured Rate Among Working-Age Men (2024)",
+    subtitle = "Comparing extreme states in male adult health coverage",
+    x = "State",
+    y = "Uninsured Percentage (%)",
+    caption = "Source: Kaiser Family Foundation (KFF) State Health Facts"
+  ) +
+  theme_minimal(base_size = 12) +
+  geom_text(aes(label = paste0(uninsured_pct_men, "%")), hjust = -0.2, size = 3.5) +
+  ylim(0, max(top_bottom_states$uninsured_pct_men) + 3)
+
+```
+
+```{r}
+
+# -------------------------------------------------------------------
+# Chart 2: Correlation Between Male Uninsured Rate and ED Stay Time
+# -------------------------------------------------------------------
+ggplot(master_df, aes(x = uninsured_pct_men, y = avg_ed_stay_mins)) +
+  geom_point(color = "#2b8cbe", size = 3, alpha = 0.8) +
+  geom_smooth(method = "lm", color = "#e34a33", se = TRUE) +
+  geom_text(aes(label = state_abb), vjust = -0.7, size = 3, check_overlap = TRUE) +
+  labs(
+    title = "State Male Uninsured Rate vs. Average ER Stay Duration",
+    subtitle = "Assessing the link between adult male coverage gaps and hospital ED throughput (Measure OP_18a)",
+    x = "Uninsured Working-Age Men (%)",
+    y = "Average ED Stay Duration (Minutes)",
+    caption = "Sources: CMS Provider Data & KFF State Health Facts"
+  ) +
+  theme_minimal(base_size = 12)
+
+```
+
+
+```{r}
+
+# -------------------------------------------------------------------
+# Chart 3: Gender Uninsured Disparity Gap Across States
+# -------------------------------------------------------------------
+master_df %>%
+  arrange(desc(gender_uninsured_gap)) %>%
+  slice(c(1:5, (n()-4):n())) %>%
+  ggplot(aes(x = reorder(state_name, gender_uninsured_gap), y = gender_uninsured_gap, fill = gender_uninsured_gap > 0)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  scale_fill_manual(values = c("TRUE" = "#2c7fb8", "FALSE" = "#fa9fb5")) +
+  labs(
+    title = "Largest Gender Disparities in Uninsured Working-Age Adults",
+    subtitle = "Positive values indicate a higher uninsured rate among men relative to women (Men % - Women %)",
+    x = "State",
+    y = "Percentage Point Difference (Men % - Women %)",
+    caption = "Source: Kaiser Family Foundation (KFF) State Health Facts"
+  ) +
+  theme_minimal(base_size = 12) +
+  geom_text(aes(label = paste0(round(gender_uninsured_gap, 1), " pts")), hjust = -0.1, size = 3.5)
+
+```
+
+
+```{r}
+
+# -------------------------------------------------------------------
+# 4. Correlation Analysis Matrix
+# -------------------------------------------------------------------
+cor_women <- cor(master_df$uninsured_pct_women, master_df$avg_ed_stay_mins, use = "complete.obs")
+cor_men   <- cor(master_df$uninsured_pct_men, master_df$avg_ed_stay_mins, use = "complete.obs")
+cor_gap   <- cor(master_df$gender_uninsured_gap, master_df$avg_ed_stay_mins, use = "complete.obs")
+
+cat("--- Correlation Results ---\n")
+cat("Correlation (Women Uninsured % vs. ED Stay Mins):", round(cor_women, 3), "\n")
+cat("Correlation (Men Uninsured % vs. ED Stay Mins):  ", round(cor_men, 3), "\n")
+cat("Correlation (Gender Gap vs. ED Stay Mins):       ", round(cor_gap, 3), "\n")
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
