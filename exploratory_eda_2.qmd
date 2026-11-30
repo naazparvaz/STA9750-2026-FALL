@@ -80,6 +80,65 @@ print(summary_stats_er)
 
 ```
 
+```{r}
+library(dplyr)
+library(readr)
+library(skimr)
+
+analytic_raw <- read_csv(
+  "/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/analytic_data2023.csv",
+  locale = locale(encoding = "Latin1")
+)
+
+medicare_raw <- read_csv(
+  "/Users/naazparvaz/STA9750-2026-FALL/emergency_dataset/medicare_county_2023.csv",
+  locale = locale(encoding = "Latin1")
+)
+
+# 1. Skim key analytic & medicare subsets
+analytic_raw %>%
+  select(
+    `5-digit FIPS Code`,
+    Name,
+    `State Abbreviation`,
+    `Primary Care Physicians raw value`
+  ) %>%
+  skim()
+
+medicare_raw %>%
+  filter(BENE_GEO_LVL == "County") %>%
+  count(BENE_AGE_LVL, sort = TRUE)
+
+# 2. Check coverage & missingness after county filtering and FIPS join
+analytic_clean <- analytic_raw %>%
+  mutate(
+    FIPS = sprintf("%05d", `5-digit FIPS Code`),
+    PCP_Per_1000 = `Primary Care Physicians raw value` * 1000
+  )
+
+medicare_county <- medicare_raw %>%
+  filter(BENE_GEO_LVL == "County", BENE_AGE_LVL == "All") %>%
+  mutate(
+    FIPS = sprintf("%05d", as.numeric(BENE_GEO_CD)),
+    ER_Visits_Num = suppressWarnings(as.numeric(ER_VISITS_PER_1000_BENES)),
+    BENE_AVG_AGE = suppressWarnings(as.numeric(BENE_AVG_AGE)),
+    BENE_DUAL_PCT = suppressWarnings(as.numeric(BENE_DUAL_PCT))
+  )
+
+merged_check <- inner_join(analytic_clean, medicare_county, by = "FIPS")
+
+cat("Total matched counties:", nrow(merged_check), "\n")
+cat("Complete cases (PCP + ER):", sum(!is.na(merged_check$PCP_Per_1000) & !is.na(merged_check$ER_Visits_Num)), "\n")
+cat("Complete cases (with Age & Dual-Eligible):", sum(
+  !is.na(merged_check$PCP_Per_1000) &
+    !is.na(merged_check$ER_Visits_Num) &
+    !is.na(merged_check$BENE_AVG_AGE) &
+    !is.na(merged_check$BENE_DUAL_PCT)
+), "\n")
+
+```
+
+
 ## Merge Datasets
 ```{r}
 # 1. Format FIPS in Dataset 1 (County Health Rankings)
@@ -767,8 +826,8 @@ ggplot(group_summary, aes(x = Access_Group, y = Avg_ER_Visits, fill = Access_Gro
   geom_text(aes(label = sprintf("%.1f", Avg_ER_Visits)), vjust = -0.5, size = 4, fontface = "bold") +
   scale_fill_brewer(palette = "Blues") +
   labs(
-    title = "Average Emergency Room Visits by County Doctor Access Level",
-    subtitle = "Counties with more primary care doctors see fewer emergency room visits",
+    title = "Average ER Visits by County Doctor Access Level",
+    subtitle = "Counties with higher physicians see fewer ER use",
     x = "County Primary Care Doctor Availability",
     y = "Avg. Medicare ER Visits (per 1,000 Beneficiaries)"
   ) +
