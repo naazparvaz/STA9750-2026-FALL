@@ -4079,6 +4079,10 @@ vertical-align: -.125em;
     <a class="nav-link" href="./mp04.html"> 
 <span class="menu-text">Mini Project 4</span></a>
   </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./individual_report.html" aria-current="page"> 
+<span class="menu-text">Individual Final Report</span></a>
+  </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
@@ -4094,29 +4098,17 @@ vertical-align: -.125em;
         <nav id="TOC" role="doc-toc" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
-  <ul>
+  <ul class="collapse">
   <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">1</span> Introduction</a></li>
   <li><a href="#data-and-methodology" id="toc-data-and-methodology" class="nav-link" data-scroll-target="#data-and-methodology"><span class="header-section-number">2</span> Data and Methodology</a>
   <ul class="collapse">
   <li><a href="#data-sources" id="toc-data-sources" class="nav-link" data-scroll-target="#data-sources"><span class="header-section-number">2.1</span> Data Sources</a></li>
-  <li><a href="#data-preparation-and-integration" id="toc-data-preparation-and-integration" class="nav-link" data-scroll-target="#data-preparation-and-integration"><span class="header-section-number">2.2</span> Data Preparation and Integration</a>
-  <ul class="collapse">
-  <li><a href="#data-import-and-initial-inspection" id="toc-data-import-and-initial-inspection" class="nav-link" data-scroll-target="#data-import-and-initial-inspection"><span class="header-section-number">2.2.1</span> Data Import and Initial Inspection</a></li>
-  <li><a href="#data-cleaning-and-variable-standardization" id="toc-data-cleaning-and-variable-standardization" class="nav-link" data-scroll-target="#data-cleaning-and-variable-standardization"><span class="header-section-number">2.2.2</span> Data Cleaning and Variable Standardization</a></li>
-  <li><a href="#missing-value-assessment" id="toc-missing-value-assessment" class="nav-link" data-scroll-target="#missing-value-assessment"><span class="header-section-number">2.2.3</span> Missing Value Assessment</a></li>
-  <li><a href="#dataset-integration-and-validation" id="toc-dataset-integration-and-validation" class="nav-link" data-scroll-target="#dataset-integration-and-validation"><span class="header-section-number">2.2.4</span> Dataset Integration and Validation</a></li>
-  <li><a href="#establishing-the-analytical-sample" id="toc-establishing-the-analytical-sample" class="nav-link" data-scroll-target="#establishing-the-analytical-sample"><span class="header-section-number">2.2.5</span> Establishing the Analytical Sample</a></li>
-  <li><a href="#sample-retention-and-data-quality" id="toc-sample-retention-and-data-quality" class="nav-link" data-scroll-target="#sample-retention-and-data-quality"><span class="header-section-number">2.2.6</span> Sample Retention and Data Quality</a></li>
-  </ul></li>
+  <li><a href="#data-preparation-and-integration" id="toc-data-preparation-and-integration" class="nav-link" data-scroll-target="#data-preparation-and-integration"><span class="header-section-number">2.2</span> Data Preparation and Integration</a></li>
   <li><a href="#analytical-variables" id="toc-analytical-variables" class="nav-link" data-scroll-target="#analytical-variables"><span class="header-section-number">2.3</span> Analytical Variables</a></li>
   </ul></li>
   <li><a href="#understanding-the-healthcare-landscape" id="toc-understanding-the-healthcare-landscape" class="nav-link" data-scroll-target="#understanding-the-healthcare-landscape"><span class="header-section-number">3</span> Understanding the Healthcare Landscape</a>
   <ul class="collapse">
-  <li><a href="#the-uneven-distribution-of-primary-care" id="toc-the-uneven-distribution-of-primary-care" class="nav-link" data-scroll-target="#the-uneven-distribution-of-primary-care"><span class="header-section-number">3.1</span> The Uneven Distribution of Primary Care</a>
-  <ul class="collapse">
-  <li><a href="#rurality-and-physician-supply" id="toc-rurality-and-physician-supply" class="nav-link" data-scroll-target="#rurality-and-physician-supply"><span class="header-section-number">3.1.1</span> Rurality and Physician Supply</a></li>
-  <li><a href="#geographic-disparities-versus-population-impact" id="toc-geographic-disparities-versus-population-impact" class="nav-link" data-scroll-target="#geographic-disparities-versus-population-impact"><span class="header-section-number">3.1.2</span> Geographic Disparities Versus Population Impact</a></li>
-  </ul></li>
+  <li><a href="#the-uneven-distribution-of-primary-care" id="toc-the-uneven-distribution-of-primary-care" class="nav-link" data-scroll-target="#the-uneven-distribution-of-primary-care"><span class="header-section-number">3.1</span> The Uneven Distribution of Primary Care</a></li>
   <li><a href="#emergency-department-utilization-across-counties" id="toc-emergency-department-utilization-across-counties" class="nav-link" data-scroll-target="#emergency-department-utilization-across-counties"><span class="header-section-number">3.2</span> Emergency Department Utilization across Counties</a></li>
   </ul></li>
   <li><a href="#the-relationship-between-primary-care-and-ed-utilization" id="toc-the-relationship-between-primary-care-and-ed-utilization" class="nav-link" data-scroll-target="#the-relationship-between-primary-care-and-ed-utilization"><span class="header-section-number">4</span> The Relationship Between Primary Care and ED Utilization</a>
@@ -4884,20 +4876,20 @@ vertical-align: -.125em;
 <span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a><span class="fu">save_visual</span>(visual_output, <span class="st">&quot;sample_retention&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
-<div id="ziegvcjepd" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#ziegvcjepd table {
+<div id="fgwffcvyqc" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#fgwffcvyqc table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#ziegvcjepd thead, #ziegvcjepd tbody, #ziegvcjepd tfoot, #ziegvcjepd tr, #ziegvcjepd td, #ziegvcjepd th {
+#fgwffcvyqc thead, #fgwffcvyqc tbody, #fgwffcvyqc tfoot, #fgwffcvyqc tr, #fgwffcvyqc td, #fgwffcvyqc th {
 border-style: none;
 }
-#ziegvcjepd p {
+#fgwffcvyqc p {
 margin: 0;
 padding: 0;
 }
-#ziegvcjepd .gt_table {
+#fgwffcvyqc .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -4922,11 +4914,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#ziegvcjepd .gt_caption {
+#fgwffcvyqc .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#ziegvcjepd .gt_title {
+#fgwffcvyqc .gt_title {
 color: #333333;
 font-size: 125%;
 font-weight: initial;
@@ -4937,7 +4929,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#ziegvcjepd .gt_subtitle {
+#fgwffcvyqc .gt_subtitle {
 color: #333333;
 font-size: 85%;
 font-weight: initial;
@@ -4948,7 +4940,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#ziegvcjepd .gt_heading {
+#fgwffcvyqc .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -4959,12 +4951,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#ziegvcjepd .gt_bottom_border {
+#fgwffcvyqc .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#ziegvcjepd .gt_col_headings {
+#fgwffcvyqc .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -4978,7 +4970,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#ziegvcjepd .gt_col_heading {
+#fgwffcvyqc .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -4997,7 +4989,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#ziegvcjepd .gt_column_spanner_outer {
+#fgwffcvyqc .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -5008,13 +5000,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#ziegvcjepd .gt_column_spanner_outer:first-child {
+#fgwffcvyqc .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#ziegvcjepd .gt_column_spanner_outer:last-child {
+#fgwffcvyqc .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#ziegvcjepd .gt_column_spanner {
+#fgwffcvyqc .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -5025,10 +5017,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#ziegvcjepd .gt_spanner_row {
+#fgwffcvyqc .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#ziegvcjepd .gt_group_heading {
+#fgwffcvyqc .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5053,7 +5045,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#ziegvcjepd .gt_empty_group_heading {
+#fgwffcvyqc .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -5067,13 +5059,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#ziegvcjepd .gt_from_md > :first-child {
+#fgwffcvyqc .gt_from_md > :first-child {
 margin-top: 0;
 }
-#ziegvcjepd .gt_from_md > :last-child {
+#fgwffcvyqc .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#ziegvcjepd .gt_row {
+#fgwffcvyqc .gt_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5091,7 +5083,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#ziegvcjepd .gt_stub {
+#fgwffcvyqc .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -5103,7 +5095,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#ziegvcjepd .gt_stub_row_group {
+#fgwffcvyqc .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -5116,13 +5108,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#ziegvcjepd .gt_row_group_first td {
+#fgwffcvyqc .gt_row_group_first td {
 border-top-width: 2px;
 }
-#ziegvcjepd .gt_row_group_first th {
+#fgwffcvyqc .gt_row_group_first th {
 border-top-width: 2px;
 }
-#ziegvcjepd .gt_summary_row {
+#fgwffcvyqc .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -5131,14 +5123,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#ziegvcjepd .gt_first_summary_row {
+#fgwffcvyqc .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#ziegvcjepd .gt_first_summary_row.thick {
+#fgwffcvyqc .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#ziegvcjepd .gt_last_summary_row {
+#fgwffcvyqc .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5147,7 +5139,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#ziegvcjepd .gt_grand_summary_row {
+#fgwffcvyqc .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -5156,7 +5148,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#ziegvcjepd .gt_first_grand_summary_row {
+#fgwffcvyqc .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5165,7 +5157,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#ziegvcjepd .gt_last_grand_summary_row_top {
+#fgwffcvyqc .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -5174,10 +5166,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#ziegvcjepd .gt_striped {
+#fgwffcvyqc .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#ziegvcjepd .gt_table_body {
+#fgwffcvyqc .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -5185,7 +5177,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#ziegvcjepd .gt_footnotes {
+#fgwffcvyqc .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -5198,7 +5190,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#ziegvcjepd .gt_footnote {
+#fgwffcvyqc .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -5206,7 +5198,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#ziegvcjepd .gt_sourcenotes {
+#fgwffcvyqc .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -5219,64 +5211,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#ziegvcjepd .gt_sourcenote {
+#fgwffcvyqc .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#ziegvcjepd .gt_left {
+#fgwffcvyqc .gt_left {
 text-align: left;
 }
-#ziegvcjepd .gt_center {
+#fgwffcvyqc .gt_center {
 text-align: center;
 }
-#ziegvcjepd .gt_right {
+#fgwffcvyqc .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#ziegvcjepd .gt_font_normal {
+#fgwffcvyqc .gt_font_normal {
 font-weight: normal;
 }
-#ziegvcjepd .gt_font_bold {
+#fgwffcvyqc .gt_font_bold {
 font-weight: bold;
 }
-#ziegvcjepd .gt_font_italic {
+#fgwffcvyqc .gt_font_italic {
 font-style: italic;
 }
-#ziegvcjepd .gt_super {
+#fgwffcvyqc .gt_super {
 font-size: 65%;
 }
-#ziegvcjepd .gt_footnote_marks {
+#fgwffcvyqc .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#ziegvcjepd .gt_asterisk {
+#fgwffcvyqc .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#ziegvcjepd .gt_indent_1 {
+#fgwffcvyqc .gt_indent_1 {
 text-indent: 5px;
 }
-#ziegvcjepd .gt_indent_2 {
+#fgwffcvyqc .gt_indent_2 {
 text-indent: 10px;
 }
-#ziegvcjepd .gt_indent_3 {
+#fgwffcvyqc .gt_indent_3 {
 text-indent: 15px;
 }
-#ziegvcjepd .gt_indent_4 {
+#fgwffcvyqc .gt_indent_4 {
 text-indent: 20px;
 }
-#ziegvcjepd .gt_indent_5 {
+#fgwffcvyqc .gt_indent_5 {
 text-indent: 25px;
 }
-#ziegvcjepd .katex-display {
+#fgwffcvyqc .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#ziegvcjepd div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#fgwffcvyqc div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -10457,7 +10449,7 @@ height: 0px !important;
 <span id="cb116-5"><a href="#cb116-5" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
 <span id="cb116-6"><a href="#cb116-6" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
 <span id="cb116-7"><a href="#cb116-7" aria-hidden="true" tabindex="-1"></a><span class="co">    toc: true</span></span>
-<span id="cb116-8"><a href="#cb116-8" aria-hidden="true" tabindex="-1"></a><span class="co">    toc-depth: 3</span></span>
+<span id="cb116-8"><a href="#cb116-8" aria-hidden="true" tabindex="-1"></a><span class="co">    toc-depth: 2</span></span>
 <span id="cb116-9"><a href="#cb116-9" aria-hidden="true" tabindex="-1"></a><span class="co">    toc-location: right</span></span>
 <span id="cb116-10"><a href="#cb116-10" aria-hidden="true" tabindex="-1"></a><span class="co">    number-sections: true</span></span>
 <span id="cb116-11"><a href="#cb116-11" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
