@@ -1,0 +1,25 @@
+<!doctype html><html><meta charset="utf-8"><body><pre>
+Call:
+lm(formula = ed_rate ~ pcp_per_10 + rural_pct + poverty_pct + 
+    uninsured_pct + avg_age + dual_pct, data = regression_data)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-698.26  -55.35    0.45   57.47  873.85 
+
+Coefficients:
+               Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)   1062.4005   138.9549   7.646 2.79e-14 ***
+pcp_per_10      -4.2066     0.5582  -7.536 6.43e-14 ***
+rural_pct       -0.5207     0.0644  -8.085 8.96e-16 ***
+poverty_pct      3.0725     0.3017  10.183  &lt; 2e-16 ***
+uninsured_pct   -1.0007     0.3426  -2.921 0.003516 ** 
+avg_age         -7.0066     1.8806  -3.726 0.000198 ***
+dual_pct         3.6029     0.3664   9.834  &lt; 2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 98.26 on 2952 degrees of freedom
+Multiple R-squared:  0.2193,	Adjusted R-squared:  0.2178 
+F-statistic: 138.2 on 6 and 2952 DF,  p-value: &lt; 2.2e-16
+</pre></body></html>

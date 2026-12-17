@@ -1,0 +1,14 @@
+<!doctype html><html><meta charset="utf-8"><body><pre>Analysis of Variance Table
+
+Model 1: ed_rate ~ pcp_per_10
+Model 2: ed_rate ~ pcp_per_10 + rural_pct
+Model 3: ed_rate ~ pcp_per_10 + rural_pct + poverty_pct + uninsured_pct
+Model 4: ed_rate ~ pcp_per_10 + rural_pct + poverty_pct + uninsured_pct + 
+    avg_age + dual_pct
+  Res.Df      RSS Df Sum of Sq       F    Pr(&gt;F)    
+1   2957 35592970                                   
+2   2956 35246069  1    346901  35.929 2.295e-09 ***
+3   2954 30472584  2   4773485 247.198 &lt; 2.2e-16 ***
+4   2952 28502077  2   1970507 102.044 &lt; 2.2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</pre></body></html>

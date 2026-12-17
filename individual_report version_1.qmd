@@ -1,0 +1,2480 @@
+---
+title: "Primary Care Availability and Emergency Department Utilization"
+subtitle: "A county-level analysis of healthcare resources and Medicare utilization"
+author: "Naaz Parvaz"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    toc-location: right
+    number-sections: true
+    code-fold: true
+    code-tools: true
+    code-summary: "View code"
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+---
+
+# Introduction
+
+Emergency departments provide a critical safety net within the American healthcare system. Although many emergency visits are unavoidable, some may reflect difficulties obtaining timely care elsewhere. Primary care physicians provide preventive care, early diagnosis and chronic disease management, but their availability varies considerably across communities.
+
+**Research question:** How is the availability of primary care physicians associated with emergency department utilization across U.S. counties?
+
+This analysis examines 2,982 counties to determine whether physician availability is associated with emergency department (ED) use, how large that relationship is, and whether it persists after accounting for geographic, socioeconomic and beneficiary characteristics. The goal is to contribute to the broader investigation of factors explaining differences in ED utilization across the United States.
+
+# Data and Methodology
+
+## Data Sources
+
+Two publicly available datasets are integrated: County Health Rankings & Roadmaps (2023 release), which supplies county-level physician availability, population, rurality, uninsured adult rates and child poverty; and CMS Medicare geographic utilization data (2023), which supplies ED visits and beneficiary characteristics. The release year of County Health Rankings does not necessarily equal the underlying measurement year of each variable.
+
+These sources complement one another: the county health dataset describes local resources and community conditions, whereas the Medicare dataset measures realized utilization in a defined beneficiary population. The county is the common geographic unit, but the populations represented by the explanatory variables and outcome are not identical. The analysis therefore investigates contextual associations rather than individual healthcare decisions. FIPS identifiers are preferable to county names because names can recur across states and spelling conventions can differ. The local CSV inputs must be available at the paths shown below; the original download or shared team acquisition procedure should accompany the project repository.
+
+## Data Preparation and Integration
+
+The following steps establish a consistent county-level analytical dataset and document how observations are retained or excluded.
+
+
+```{r}
+#| output: false
+# loading packages
+library(tidyverse)
+library(skimr)
+library(gt)
+library(scales)
+library(sf)
+library(tigris)
+library(leaflet)
+```
+
+
+### Data import and initial inspection
+
+Both CSV files are imported and their dimensions inspected. Geographic identifiers are read as character variables to preserve leading zeros. Blank entries, NA values and asterisks in Medicare data are treated as missing rather than zero utilization.
+
+```{r}
+county_health <- read_csv(
+  "emergency_dataset/analytic_data2023.csv",
+  col_types = cols(
+    `5-digit FIPS Code` = col_character()
+  )
+)
+
+medicare <- read_csv(
+  "emergency_dataset/medicare_county_2023.csv",
+  col_types = cols(
+    BENE_GEO_CD = col_character()
+  ),
+  na = c("", "NA", "*")
+)
+```
+
+
+```{r}
+# inspecting the number of rows and columns in each original dataset
+dim(county_health)
+
+dim(medicare)
+```
+
+
+### Data Cleaning and Variable Standardization
+
+National and state aggregates, unidentified counties and age-specific Medicare records are excluded. Relevant variables are selected and renamed for clarity. Physician availability is expressed per 100,000 residents, while proportion-based measures are converted to percentages for interpretation.
+
+```{r}
+# Removing aggregate records and standardizing county identifiers and health measures
+county_health_clean <- county_health |>
+  # excluding national and state aggregates before selecting county variables
+  filter(
+    `State FIPS Code` != 0,
+    `County FIPS Code` != 0
+  ) |>
+  # retaining only relevant measures and converting them to approrpiate units
+  transmute(
+    fips = str_pad(
+      `5-digit FIPS Code`,
+      width = 5,
+      side = "left",
+      pad = "0"
+    ),
+    county = Name,
+    state = `State Abbreviation`,
+    pcp_per_100k =
+      `Primary Care Physicians raw value` * 100000,
+    population = `Population raw value`,
+    rural_pct = `% Rural raw value` * 100,
+    age65_pct = `% 65 and Older raw value` * 100,
+    uninsured_pct = `Uninsured Adults raw value` * 100,
+    poverty_pct = `Children in Poverty raw value` * 100
+  )
+```
+
+
+```{r}
+# keeping 2023 county-level Medicare records for all ages and selecting utilization measures
+medicare_clean <- medicare |>
+  filter(
+    YEAR == 2023,
+    BENE_GEO_LVL == "County",
+    BENE_AGE_LVL == "All",
+    !str_detect(
+      BENE_GEO_DESC,
+      regex("unknown", ignore_case = TRUE)
+    ),
+    !str_ends(BENE_GEO_CD, "000")
+  ) |>
+  transmute(
+    fips = BENE_GEO_CD,
+    ed_rate = ER_VISITS_PER_1000_BENES,
+    ed_user_pct = BENES_ER_VISITS_PCT * 100,
+    total_beneficiaries = BENES_TOTAL_CNT,
+    original_medicare_beneficiaries = BENES_OM_CNT,
+    avg_age = BENE_AVG_AGE,
+    dual_pct = BENE_DUAL_PCT * 100
+  )
+```
+
+
+### Checking Missing Values
+
+I have created a reusable function to calculate missing counts and percentages for each variable in both the cleaned datasets. This helps me identify gaps in coverage before integration and informs me about which observations to exclude.
+
+```{r}
+missing_summary <- function(data) {
+  data |>
+    # counting missing entries separately for each column.
+    summarise(
+      across(everything(), ~ sum(is.na(.)))
+    ) |>
+    pivot_longer(
+      everything(),
+      names_to = "variable",
+      values_to = "missing"
+    ) |>
+    mutate(
+      missing_pct = missing / nrow(data) * 100
+    ) |>
+    arrange(desc(missing))
+}
+```
+
+1. County Health Data
+```{r}
+# checking missingness in the cleaned county health data
+missing_summary(county_health_clean)
+```
+
+2. Medicare Data
+```{r}
+# check missingness in the cleaned Medicare data
+missing_summary(medicare_clean)
+```
+
+
+### Data Integration
+
+I have used an inner join to retain counties appearing in both sources using FIPS codes. Enforcing a one-to-one relationship helped me prevent duplicate matches from inflating the sample. Dataset counts and anti-joins helped assess coverage and identify records that do not match.
+
+```{r}
+# joining by county FIPS 
+county_merged <- county_health_clean |>
+  # matching geographic identifiers and rejecting duplicate matches
+  inner_join(
+    medicare_clean,
+    by = "fips",
+    relationship = "one-to-one"
+  )
+```
+
+
+```{r}
+# comparing cleaned source sizes with the number of matched counties.
+tibble(
+  dataset = c(
+    "County Health Rankings",
+    "CMS Medicare",
+    "Merged Dataset"
+  ),
+  observations = c(
+    nrow(county_health_clean),
+    nrow(medicare_clean),
+    nrow(county_merged)
+  )
+)
+```
+
+
+```{r}
+# counting county health records without a corresponding medicare record
+county_health_clean |>
+  anti_join(medicare_clean, by = "fips") |>
+  nrow()
+```
+
+
+```{r}
+# counting medicare records without a corresponding county health record
+medicare_clean |>
+  anti_join(county_health_clean, by = "fips") |>
+  nrow()
+```
+
+
+### Establishing the Analytical Sample
+
+Counties missing physician availability or ED utilization are excluded because both measures are essential to the research question. Missing control variables are retained for descriptive analysis; a separate complete-case sample is used for regression. The resulting dataset is inspected for remaining missingness and variable distributions.
+
+```{r}
+#| output: false
+# Retain counties with both primary care supply and ED utilization observed.
+library(tidyr)
+
+analysis_data <- county_merged |>
+  # Do not discard counties solely because a control variable is missing.
+  drop_na(
+    pcp_per_100k,
+    ed_rate
+  )
+```
+
+
+```{r}
+#| output: false
+# Inspect the analytical sample size, missingness and variable distributions.
+dim(analysis_data)
+
+missing_summary(analysis_data)
+
+skim(analysis_data)
+```
+
+
+### Sample Retention and Data Quality
+
+Sample retention quantifies observation loss after integration and cleaning. This helps readers assess the coverage of the analytical sample, although high retention alone does not establish representativeness.
+
+```{r}
+#| output: false
+# Calculate observation loss and retention relative to the matched dataset.
+tibble(
+  matched_counties = nrow(county_merged),
+  excluded_counties = nrow(county_merged) - nrow(analysis_data),
+  final_counties = nrow(analysis_data),
+  retention_pct = round(
+    nrow(analysis_data) / nrow(county_merged) * 100,
+    2
+  )
+)
+```
+
+
+```{r}
+#| output: false
+
+# Define consistent colors and a reusable theme for report figures.
+pcp_color <- "#176B87"
+ed_color <- "#C65D3B"
+accent_color <- "#27877D"
+
+theme_report <- theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 16
+    ),
+    plot.subtitle = element_text(
+      size = 11,
+      color = "grey40"
+    ),
+    plot.caption = element_text(
+      size = 9,
+      color = "grey50",
+      hjust = 0
+    ),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.title = element_text(face = "bold"),
+    plot.title.position = "plot",
+    legend.position = "bottom"
+  )
+```
+
+
+```{r}
+# Present the sample selection process and retention shares in a formatted table.
+tibble(
+  stage = c("Matched counties", "Excluded: missing primary variables", "Analytical sample"),
+  counties = c(nrow(county_merged), nrow(county_merged)-nrow(analysis_data), nrow(analysis_data))
+) |>
+  mutate(share = counties / nrow(county_merged)) |>
+  gt() |>
+  tab_header(title = "Analytical sample and retention") |>
+  cols_label(stage = "Stage", counties = "Counties", share = "Share of matched counties") |>
+  fmt_number(columns = counties, decimals = 0) |>
+  fmt_percent(columns = share, decimals = 2)
+```
+
+The integration yields 3,132 matched counties, of which 150 are excluded because physician availability or ED utilization is missing. The resulting sample retains 95.21% of matched observations. Limited missingness remains in rurality (0.17%) and dual eligibility (0.64%); a common complete-case sample of 2,959 counties is used for multivariable models.
+
+## Analytical Variables
+
+| Variable | Measurement | Role |
+|---|---|---|
+| ED utilization | Visits per 1,000 Original Medicare beneficiaries | Outcome |
+| Primary care supply | Physicians per 100,000 residents | Main explanatory variable |
+| Rurality | Rural population share (%) | Geographic control |
+| Child poverty | Children living in poverty (%) | Socioeconomic control |
+| Uninsured adults | Uninsured adult share (%) | Socioeconomic control |
+| Average age | Mean Medicare beneficiary age | Beneficiary control |
+| Dual eligibility | Medicare beneficiaries also eligible for Medicaid (%) | Beneficiary control |
+
+Counties are equally weighted in the regression. This gives each county the same influence in the objective function rather than targeting the average beneficiary experience. Using a common complete-case sample for nested models prevents changes in sample composition from being mistaken for improvements due to additional predictors. Nevertheless, excluded counties may differ systematically from retained counties, particularly where data suppression or limited reporting is common. Physician supply measures local resources, not actual access, and the ED outcome represents Original Medicare beneficiaries rather than all residents.
+
+# Understanding the Healthcare Landscape
+
+## The Uneven Distribution of Primary Care
+
+Physician availability varies considerably across counties. Standardizing by population allows comparison across communities of different sizes.
+
+
+```{r}
+#| output: false
+# Summarize physician supply, quantiles and the prevalence of low or zero supply.
+pcp_summary <- analysis_data |>
+  summarise(
+    counties = n(),
+    mean_pcp = mean(pcp_per_100k),
+    median_pcp = median(pcp_per_100k),
+    sd_pcp = sd(pcp_per_100k),
+    p10 = quantile(pcp_per_100k, 0.10),
+    p25 = quantile(pcp_per_100k, 0.25),
+    p75 = quantile(pcp_per_100k, 0.75),
+    p90 = quantile(pcp_per_100k, 0.90),
+    zero_pcp = sum(pcp_per_100k == 0),
+    zero_pcp_pct = mean(pcp_per_100k == 0) * 100,
+    below_25 = sum(pcp_per_100k < 25),
+    below_25_pct = mean(pcp_per_100k < 25) * 100,
+    p90_p10_ratio = p90 / p10
+  )
+
+pcp_summary |>
+  pivot_longer(
+    everything(),
+    names_to = "metric",
+    values_to = "value"
+  )
+```
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.5
+
+# Plot the physician supply distribution and mark the county median; zoom without dropping data.
+ggplot(analysis_data, aes(x = pcp_per_100k)) +
+  geom_histogram(
+    binwidth = 10,
+    fill = pcp_color,
+    color = "white",
+    boundary = 0
+  ) +
+  geom_vline(
+    xintercept = median(analysis_data$pcp_per_100k, na.rm = TRUE),
+    color = ed_color,
+    linetype = "dashed",
+    linewidth = 1
+  ) +
+  scale_x_continuous(
+    breaks = seq(0, 200, 25)
+  ) +
+  scale_y_continuous(
+    labels = label_comma()
+  ) +
+  coord_cartesian(
+    xlim = c(0, 200)
+  ) +
+  labs(
+    title = "The Uneven Distribution of Primary Care",
+    subtitle = "Primary care physician availability across 2,982 U.S. counties",
+    x = "Primary care physicians per 100,000 residents",
+    y = "Number of counties",
+    caption = paste(
+      "Source: County Health Rankings, 2023 release.",
+      "\nDashed line represents the county median.",
+      "Display restricted to 0–200 physicians per 100,000 residents."
+    )
+  ) +
+  theme_report
+```
+
+
+Of the 2,982 counties, 571 (19.2%) have fewer than 25 primary care physicians per 100,000 residents, including 70 with no reported physicians. The distribution has a long upper tail; the histogram focuses on the central range without dropping observations from the underlying data.
+
+### Rurality and Physician supply
+
+To examine geographic disparities, counties are grouped into five exploratory supply categories: zero, above zero but below 25, 25 to below 50, 50 to below 100, and at least 100 physicians per 100,000 residents. These are not official shortage designations.
+
+
+```{r}
+#| output: false
+# Classify counties by supply and compare county counts, population and rurality.
+physician_supply_summary <- analysis_data |>
+  mutate(
+    physician_supply = case_when(
+      pcp_per_100k == 0 ~ "No reported physicians",
+      pcp_per_100k < 25 ~ "Very low supply",
+      pcp_per_100k < 50 ~ "Low supply",
+      pcp_per_100k < 100 ~ "Moderate supply",
+      TRUE ~ "High supply"
+    ),
+    physician_supply = factor(
+      physician_supply,
+      levels = c(
+        "No reported physicians",
+        "Very low supply",
+        "Low supply",
+        "Moderate supply",
+        "High supply"
+      )
+    )
+  ) |>
+  # Aggregate county and resident counts within each supply category.
+  group_by(physician_supply) |>
+  summarise(
+    counties = n(),
+    residents = sum(population),
+    median_county_population = median(population),
+    median_rural_pct = median(rural_pct, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    county_share = counties / sum(counties) * 100,
+    population_share = residents / sum(residents) * 100
+  )
+
+physician_supply_summary
+```
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.5
+
+# Compare rural population shares across physician supply categories using boxplots.
+analysis_data |>
+  mutate(
+    physician_supply = case_when(
+      pcp_per_100k == 0 ~ "No reported physicians",
+      pcp_per_100k < 25 ~ "Very low supply",
+      pcp_per_100k < 50 ~ "Low supply",
+      pcp_per_100k < 100 ~ "Moderate supply",
+      TRUE ~ "High supply"
+    ),
+    physician_supply = factor(
+      physician_supply,
+      levels = c(
+        "No reported physicians",
+        "Very low supply",
+        "Low supply",
+        "Moderate supply",
+        "High supply"
+      )
+    )
+  ) |>
+  filter(!is.na(rural_pct)) |>
+  ggplot(
+    aes(
+      x = physician_supply,
+      y = rural_pct
+    )
+  ) +
+  geom_boxplot(
+    fill = pcp_color,
+    alpha = 0.75,
+    width = 0.55,
+    outlier.alpha = 0.25
+  ) +
+  stat_summary(
+    fun = median,
+    geom = "point",
+    color = ed_color,
+    size = 3
+  ) +
+  scale_y_continuous(
+    breaks = seq(0, 100, 20),
+    labels = label_percent(scale = 1)
+  ) +
+  labs(
+    title = "Lower Physician Availability Is Associated with Greater Rurality",
+    subtitle = "Distribution of rural population shares across physician supply categories",
+    x = NULL,
+    y = "Rural population (%)",
+    caption = paste(
+      "Source: County Health Rankings, 2023 release.",
+      "\nSupply categories are exploratory.",
+      "\nOrange points represent group medians."
+    )
+  ) +
+  theme_report +
+  theme(
+    axis.text.x = element_text(
+      angle = 15,
+      hjust = 1
+    )
+  )
+```
+
+
+Median rural population share falls consistently across supply categories, from 100% in counties with no reported physicians to 79.6% in very-low-supply counties and 26.9% in high-supply counties. This pattern motivates including rurality in the regression.
+
+### Geographic Disparities versus Population Impact
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6
+
+# Reshape county and population shares for a side-by-side comparison.
+physician_supply_summary |>
+  select(
+    physician_supply,
+    county_share,
+    population_share
+  ) |>
+  pivot_longer(
+    cols = c(county_share, population_share),
+    names_to = "measure",
+    values_to = "percentage"
+  ) |>
+  mutate(
+    measure = recode(
+      measure,
+      county_share = "Share of counties",
+      population_share = "Share of residents"
+    ),
+    measure = factor(
+      measure,
+      levels = c("Share of counties", "Share of residents")
+    )
+  ) |>
+  ggplot(
+    aes(
+      x = percentage,
+      y = fct_rev(physician_supply),
+      fill = measure
+    )
+  ) +
+  geom_col(
+    position = position_dodge(width = 0.8),
+    width = 0.7
+  ) +
+  geom_text(
+    aes(label = sprintf("%.2f%%", percentage)),
+    position = position_dodge(width = 0.8),
+    hjust = -0.15,
+    size = 3.5
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Share of counties" = "#176B87",
+      "Share of residents" = "#C65D3B"
+    )
+  ) +
+  scale_x_continuous(
+    labels = label_percent(scale = 1),
+    breaks = seq(0, 60, 10),
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+  scale_y_discrete(
+    labels = c(
+      "No reported physicians" = "No reported physicians (0)",
+      "Very low supply" = "Very low supply (>0–<25)",
+      "Low supply" = "Low supply (25–<50)",
+      "Moderate supply" = "Moderate supply (50–<100)",
+      "High supply" = "High supply (100+)"
+    )
+  ) +
+  labs(
+    title = "Primary Care Disparities: Geography vs. Population",
+    subtitle = "Share of analyzed counties and residents by primary care physician availability",
+    x = "Percentage",
+    y = NULL,
+    fill = NULL,
+    caption = paste(
+      "Source: County Health Rankings, 2023 release.",
+      "\nPhysician supply is measured per 100,000 residents.",
+      "\nSupply categories are exploratory and do not represent official shortage designations.",
+      "\nPopulation shares are calculated across the 2,982 analyzed counties."
+    )
+  ) +
+  theme_report +
+  theme(
+    legend.position = "top",
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+```
+Counties with fewer than 25 physicians per 100,000 residents represent 19.2% of analyzed counties but only 3.6% of their combined population, approximately 11.8 million residents. High-supply counties represent 9.7% of counties and 21.2% of residents. Limited physician supply is therefore concentrated in smaller, more rural communities. County counts and population shares provide complementary perspectives on resource allocation.
+
+## ED Utilization Across Counties
+
+Before linking physician availability to ED use, we examine the distribution of utilization itself.
+
+
+```{r}
+#| output: false
+# Summarize ED visit rates, dispersion, extremes and rates exceeding 1,000.
+ed_summary <- analysis_data |>
+  summarise(
+    counties = n(),
+    mean_ed = mean(ed_rate),
+    median_ed = median(ed_rate),
+    sd_ed = sd(ed_rate),
+    min_ed = min(ed_rate),
+    p10 = quantile(ed_rate, 0.10),
+    p25 = quantile(ed_rate, 0.25),
+    p75 = quantile(ed_rate, 0.75),
+    p90 = quantile(ed_rate, 0.90),
+    max_ed = max(ed_rate),
+    p90_p10_ratio = p90 / p10,
+    above_1000 = sum(ed_rate > 1000),
+    above_1000_pct = mean(ed_rate > 1000) * 100
+  ) |>
+  pivot_longer(
+    everything(),
+    names_to = "metric",
+    values_to = "value"
+  )
+
+ed_summary
+```
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.5
+
+# Plot the distribution of ED rates and annotate the median.
+ggplot(analysis_data, aes(x = ed_rate)) +
+  geom_histogram(
+    binwidth = 25,
+    fill = ed_color,
+    color = "white"
+  ) +
+  geom_vline(
+    xintercept = median(analysis_data$ed_rate),
+    color = pcp_color,
+    linetype = "dashed",
+    linewidth = 1
+  ) +
+  annotate(
+    "text",
+    x = median(analysis_data$ed_rate) + 25,
+    y = Inf,
+    label = paste0(
+      "Median: ",
+      round(median(analysis_data$ed_rate), 2)
+    ),
+    hjust = 0,
+    vjust = 1.5,
+    color = pcp_color,
+    fontface = "bold",
+    size = 3.5
+  ) +
+  scale_x_continuous(
+    breaks = seq(0, 1600, 200),
+    labels = label_comma()
+  ) +
+  scale_y_continuous(
+    labels = label_comma()
+  ) +
+  labs(
+    title = "The Distribution of Emergency Department Utilization",
+    subtitle = "Emergency department visit rates across 2,982 U.S. counties",
+    x = "ED visits per 1,000 Original Medicare beneficiaries",
+    y = "Number of counties",
+    caption = paste(
+      "Source: CMS Medicare county-level data, 2023.",
+      "\nDashed line represents the county median."
+    )
+  ) +
+  theme_report
+```
+
+
+The median county records approximately 602 ED visits per 1,000 Original Medicare beneficiaries, with the middle half of counties between approximately 535 and 671. Rates range from about 64 to 1,535; only three counties exceed 1,000. Because the outcome counts visits rather than unique patients, rates above 1,000 are possible.
+
+All ten counties with the lowest observed rates are in Alaska. Low recorded utilization may reflect several factors, including barriers to reaching care, but these data cannot establish the explanation. Comparisons across rurality groups show substantial overlap rather than a simple rural–urban gradient (see appendix).
+
+
+```{r}
+#| output: false
+# Create ordered rurality groups from the rural population percentage.
+analysis_data <- analysis_data |>
+  mutate(
+    rurality_group = case_when(
+      is.na(rural_pct) ~ NA_character_,
+      rural_pct <= 25 ~ "Predominantly urban",
+      rural_pct <= 50 ~ "Mixed, urban-leaning",
+      rural_pct <= 75 ~ "Mixed, rural-leaning",
+      TRUE ~ "Predominantly rural"
+    ),
+    rurality_group = factor(
+      rurality_group,
+      levels = c(
+        "Predominantly urban",
+        "Mixed, urban-leaning",
+        "Mixed, rural-leaning",
+        "Predominantly rural"
+      )
+    )
+  )
+```
+
+
+```{r}
+#| output: false
+# Compare ED utilization and county characteristics across rurality groups.
+rurality_ed_summary <- analysis_data |>
+  filter(!is.na(rurality_group)) |>
+  group_by(rurality_group) |>
+  summarise(
+    counties = n(),
+    mean_ed = mean(ed_rate),
+    median_ed = median(ed_rate),
+    sd_ed = sd(ed_rate),
+    median_pcp = median(pcp_per_100k),
+    median_population = median(population),
+    median_poverty = median(poverty_pct),
+    .groups = "drop"
+  )
+
+rurality_ed_summary
+```
+
+
+# The Relationship Between Primary Care and ED Utilization
+
+## Direction and strength of the association
+
+Pearson and Spearman correlations assess linear and rank-based associations, respectively. A scatterplot with linear and nonlinear trends helps identify patterns that a single correlation may obscure.
+
+
+```{r}
+#| output: false
+# Estimate linear and rank-based correlations between physician supply and ED rates.
+# Calculate Pearson correlation
+
+pearson_result <- cor.test(
+  analysis_data$pcp_per_100k,
+  analysis_data$ed_rate,
+  method = "pearson"
+)
+
+# Calculate Spearman correlation
+
+spearman_result <- cor.test(
+  analysis_data$pcp_per_100k,
+  analysis_data$ed_rate,
+  method = "spearman",
+  exact = FALSE
+)
+
+# Summarize results
+
+correlation_summary <- tibble(
+  method = c("Pearson", "Spearman"),
+  correlation = c(
+    unname(pearson_result$estimate),
+    unname(spearman_result$estimate)
+  ),
+  p_value = c(
+    pearson_result$p.value,
+    spearman_result$p.value
+  )
+)
+
+correlation_summary
+```
+
+
+```{r}
+#| fig-width: 11
+#| fig-height: 7
+
+# Overlay linear and LOESS trends to inspect possible nonlinearity.
+ggplot(
+  analysis_data,
+  aes(x = pcp_per_100k, y = ed_rate)
+) +
+  geom_point(
+    color = "#176B87",
+    alpha = 0.25,
+    size = 1.5
+  ) +
+  geom_smooth(
+    aes(color = "Linear trend"),
+    method = "lm",
+    formula = y ~ x,
+    se = FALSE,
+    linewidth = 1.1,
+    linetype = "dashed"
+  ) +
+  geom_smooth(
+    aes(color = "Nonlinear trend"),
+    method = "loess",
+    formula = y ~ x,
+    se = TRUE,
+    linewidth = 1.2,
+    fill = "#C65D3B",
+    alpha = 0.12
+  ) +
+  scale_color_manual(
+    values = c(
+      "Linear trend" = "#176B87",
+      "Nonlinear trend" = "#C65D3B"
+    ),
+    name = NULL
+  ) +
+  scale_x_continuous(
+    breaks = seq(0, 200, 25)
+  ) +
+  scale_y_continuous(
+    labels = scales::label_comma()
+  ) +
+  coord_cartesian(xlim = c(0, 200)) +
+  labs(
+    title = "Does Greater Primary Care Availability Correspond to Lower ED Utilization?",
+    subtitle = "Relationship across 2,982 U.S. counties",
+    x = "Primary care physicians per 100,000 residents",
+    y = "ED visits per 1,000 Original Medicare beneficiaries",
+    caption = paste(
+      "Sources: County Health Rankings, 2023 release; CMS Medicare data, 2023.",
+      "Display restricted to 0–200 physicians per 100,000 residents.",
+      "All observations are retained in trend estimation.",
+      sep = "\n"
+    )
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", size = 16),
+    plot.subtitle = element_text(color = "grey40"),
+    axis.title = element_text(face = "bold"),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    legend.position = "top",
+    plot.caption = element_text(
+      hjust = 0,
+      color = "grey50"
+    )
+  )
+```
+
+
+Both correlations are weakly negative (Pearson r = −0.150; Spearman rho = −0.147; both p < 0.001). Counties with greater physician supply generally report lower ED utilization, but the considerable scatter indicates that supply alone explains little of the variation. The nonlinear trend initially rises at very low supply levels before declining, suggesting that the relationship is not uniformly negative across the entire range.
+
+## Comparing Physician Supply Categories
+
+
+```{r}
+#| output: false
+# Create physician supply groups and summarize ED rates within each group.
+supply_ed_data <- analysis_data |>
+  mutate(
+    physician_supply = case_when(
+      pcp_per_100k == 0 ~ "No reported physicians",
+      pcp_per_100k < 25 ~ "Very low supply",
+      pcp_per_100k < 50 ~ "Low supply",
+      pcp_per_100k < 100 ~ "Moderate supply",
+      TRUE ~ "High supply"
+    ),
+    physician_supply = factor(
+      physician_supply,
+      levels = c(
+        "No reported physicians",
+        "Very low supply",
+        "Low supply",
+        "Moderate supply",
+        "High supply"
+      )
+    )
+  )
+
+supply_ed_summary <- supply_ed_data |>
+  group_by(physician_supply) |>
+  summarise(
+    counties = n(),
+    mean_ed = mean(ed_rate),
+    median_ed = median(ed_rate),
+    sd_ed = sd(ed_rate),
+    p25_ed = quantile(ed_rate, 0.25),
+    p75_ed = quantile(ed_rate, 0.75),
+    .groups = "drop"
+  ) |>
+  mutate(
+    difference_from_overall_median =
+      median_ed - median(analysis_data$ed_rate)
+  )
+
+supply_ed_summary
+```
+
+
+```{r}
+#| fig-width: 11
+#| fig-height: 7
+
+# Compare ED distributions by supply category against the overall median.
+ggplot(
+  supply_ed_data,
+  aes(x = physician_supply, y = ed_rate)
+) +
+  geom_hline(
+    yintercept = median(analysis_data$ed_rate),
+    linetype = "dashed",
+    color = "grey50"
+  ) +
+  geom_boxplot(
+    fill = "#176B87",
+    alpha = 0.35,
+    color = "#176B87",
+    width = 0.5,
+    outlier.alpha = 0.2,
+    outlier.size = 1.5
+  ) +
+  stat_summary(
+    fun = mean,
+    geom = "point",
+    color = "#C65D3B",
+    size = 3.5
+  ) +
+  geom_text(
+    data = supply_ed_summary,
+    aes(
+      x = physician_supply,
+      y = 1600,
+      label = paste0("n = ", scales::comma(counties))
+    ),
+    inherit.aes = FALSE,
+    size = 3.5,
+    color = "grey40"
+  ) +
+  scale_x_discrete(
+    labels = c(
+      "No reported\nphysicians",
+      "Very low\nsupply",
+      "Low\nsupply",
+      "Moderate\nsupply",
+      "High\nsupply"
+    )
+  ) +
+  scale_y_continuous(
+    labels = scales::label_comma()
+  ) +
+  labs(
+    title = "Emergency Department Utilization by Primary Care Availability",
+    subtitle = "Comparing counties across five physician supply categories",
+    x = NULL,
+    y = "ED visits per 1,000 Original Medicare beneficiaries",
+    caption = paste(
+      "Sources: County Health Rankings, 2023 release; CMS Medicare data, 2023.",
+      "Orange dots represent group means; boxplot center lines represent medians.",
+      "Dashed line represents the overall county median.",
+      sep = "\n"
+    )
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", size = 16),
+    plot.subtitle = element_text(color = "grey40"),
+    axis.title = element_text(face = "bold"),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.x = element_blank(),
+    plot.caption = element_text(
+      hjust = 0,
+      color = "grey50"
+    )
+  )
+```
+
+
+```{r}
+#| output: false
+# Use the high-supply median as a reference to quantify utilization gaps.
+high_supply_median <- supply_ed_summary |>
+  filter(physician_supply == "High supply") |>
+  pull(median_ed)
+
+supply_ed_gap <- supply_ed_summary |>
+  mutate(
+    excess_ed_visits = median_ed - high_supply_median,
+    pct_difference =
+      (median_ed / high_supply_median - 1) * 100
+  ) |>
+  select(
+    physician_supply,
+    counties,
+    median_ed,
+    excess_ed_visits,
+    pct_difference
+  )
+
+supply_ed_gap
+```
+
+
+Counties with very low and low physician supply have median ED rates of approximately 621 and 623 visits per 1,000 beneficiaries, respectively, compared with 562 in high-supply counties. These differences are about 11%. However, counties with no reported physicians have a lower median rate of 458. This exception cautions against treating low ED utilization as evidence of adequate healthcare access: travel barriers, local service availability and other unmeasured characteristics may also matter.
+
+## Quantifying the Unadjusted Relationship
+
+
+```{r}
+#| output: false
+# Rescale physician supply to increments of ten and fit the unadjusted regression.
+library(broom)
+
+model_data <- analysis_data |>
+  mutate(
+    pcp_per_10 = pcp_per_100k / 10
+  )
+
+model_unadjusted <- lm(
+  ed_rate ~ pcp_per_10,
+  data = model_data
+)
+
+summary(model_unadjusted)
+```
+
+
+```{r}
+#| output: false
+# Extract coefficient estimates and conventional confidence intervals.
+tidy(
+  model_unadjusted,
+  conf.int = TRUE
+)
+```
+
+
+```{r}
+#| output: false
+# Extract sample size and model fit statistics for the unadjusted regression.
+glance(model_unadjusted) |>
+  select(
+    nobs,
+    r.squared,
+    adj.r.squared,
+    p.value
+  )
+```
+
+
+The simple linear regression estimates 4.61 fewer ED visits per 1,000 Original Medicare beneficiaries for every additional 10 primary care physicians per 100,000 residents (95% CI: −5.70 to −3.51). Physician supply alone explains approximately 2.2% of county-level variation. The association is statistically detectable but modest, motivating adjustment for other characteristics.
+
+# Beyond primary care: other explanatory factors
+
+## Geographic, socioeconomic and beneficiary characteristics
+
+
+```{r}
+#| output: false
+
+# Check missingness in all variables required by the nested regressions.
+analysis_data |>
+  summarise(
+    across(
+      c(ed_rate, pcp_per_100k, rural_pct,
+        poverty_pct, uninsured_pct, avg_age, dual_pct),
+      ~ sum(is.na(.x))
+    )
+  ) |>
+  pivot_longer(
+    everything(),
+    names_to = "variable",
+    values_to = "missing_values"
+  )
+```
+
+
+```{r}
+#| output: false
+# Construct a common complete-case sample for fair comparisons across models.
+regression_data <- analysis_data |>
+  select(
+    ed_rate,
+    pcp_per_100k,
+    rural_pct,
+    poverty_pct,
+    uninsured_pct,
+    avg_age,
+    dual_pct
+  ) |>
+  # Keep the same observations in every nested regression.
+  drop_na() |>
+  mutate(
+    pcp_per_10 = pcp_per_100k / 10
+  )
+
+tibble(
+  original_counties = nrow(analysis_data),
+  retained_counties = nrow(regression_data),
+  excluded_counties = nrow(analysis_data) -
+    nrow(regression_data),
+  retained_pct = nrow(regression_data) /
+    nrow(analysis_data) * 100
+)
+```
+
+
+```{r}
+#| output: false
+# Calculate bivariate correlations between each explanatory variable and ED utilization.
+correlation_results <- regression_data |>
+  select(
+    pcp_per_100k,
+    rural_pct,
+    poverty_pct,
+    uninsured_pct,
+    avg_age,
+    dual_pct
+  ) |>
+  pivot_longer(
+    everything(),
+    names_to = "variable",
+    values_to = "value"
+  ) |>
+  group_by(variable) |>
+  summarise(
+    correlation = cor(
+      value,
+      regression_data$ed_rate,
+      method = "pearson"
+    ),
+    p_value = cor.test(
+      value,
+      regression_data$ed_rate
+    )$p.value,
+    .groups = "drop"
+  ) |>
+  mutate(
+    variable = recode(
+      variable,
+      pcp_per_100k = "Primary care physician supply",
+      rural_pct = "Rural population",
+      poverty_pct = "Child poverty",
+      uninsured_pct = "Uninsured adults",
+      avg_age = "Average beneficiary age",
+      dual_pct = "Dual eligibility"
+    )
+  ) |>
+  arrange(desc(abs(correlation)))
+
+correlation_results
+```
+
+
+```{r}
+# Display correlation direction and magnitude for the explanatory variables.
+ggplot(
+  correlation_results,
+  aes(
+    x = correlation,
+    y = reorder(variable, correlation),
+    fill = correlation > 0
+  )
+) +
+  geom_col(width = 0.65) +
+  geom_vline(
+    xintercept = 0,
+    linetype = "dashed",
+    color = "grey40"
+  ) +
+  geom_text(
+    aes(
+      label = sprintf("%.3f", correlation),
+      hjust = ifelse(correlation > 0, -0.2, 1.2)
+    ),
+    size = 3.8
+  ) +
+  scale_fill_manual(
+    values = c(
+      "TRUE" = "#C65D3B",
+      "FALSE" = "#176B87"
+    ),
+    guide = "none"
+  ) +
+  scale_x_continuous(
+    expand = expansion(mult = c(0.20, 0.20))
+  ) +
+  labs(
+    title = "Factors Associated with Emergency Department Utilization",
+    subtitle = paste(
+      "Pearson correlations across",
+      comma(nrow(regression_data)),
+      "U.S. counties"
+    ),
+    x = "Pearson correlation coefficient",
+    y = NULL,
+    caption = paste(
+      "Sources: County Health Rankings, 2023 release;",
+      "CMS Medicare data, 2023.\n",
+      "Correlations represent unadjusted associations."
+    )
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 15
+    ),
+    plot.subtitle = element_text(
+      color = "grey40",
+      size = 11
+    ),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.y = element_text(size = 11),
+    axis.title.x = element_text(face = "bold"),
+    plot.caption = element_text(
+      hjust = 0,
+      color = "grey50"
+    )
+  )
+```
+
+
+Dual eligibility and child poverty show stronger positive bivariate correlations with ED utilization (approximately 0.40 and 0.36) than the negative association with physician availability. Average beneficiary age is negatively correlated with utilization (−0.31). These comparisons are descriptive, not evidence of independent effects.
+
+## Does the Primary Care Association Persist after Adjustment?
+
+Four nested linear regression models use the same 2,959 complete-case counties. The first includes physician supply alone; subsequent models add rurality, child poverty and uninsured adult share, and finally average beneficiary age and dual eligibility.
+
+
+```{r}
+#| output: false
+# Fit nested models that progressively add geographic, socioeconomic and beneficiary controls.
+# Model 1: Unadjusted
+
+model_1 <- lm(
+  ed_rate ~ pcp_per_10,
+  data = regression_data
+)
+
+# Model 2: Geographic adjustment
+
+model_2 <- lm(
+  ed_rate ~ pcp_per_10 +
+    rural_pct,
+  data = regression_data
+)
+
+# Model 3: Socioeconomic adjustment
+
+model_3 <- lm(
+  ed_rate ~ pcp_per_10 +
+    rural_pct +
+    poverty_pct +
+    uninsured_pct,
+  data = regression_data
+)
+
+# Model 4: Fully adjusted
+
+model_4 <- lm(
+  ed_rate ~ pcp_per_10 +
+    rural_pct +
+    poverty_pct +
+    uninsured_pct +
+    avg_age +
+    dual_pct,
+  data = regression_data
+)
+
+summary(model_4)
+```
+
+
+```{r}
+#| output: false
+# Extract the fully adjusted model coefficients and confidence intervals.
+tidy(model_4, conf.int = TRUE) |>
+  select(
+    term,
+    estimate,
+    std.error,
+    p.value,
+    conf.low,
+    conf.high
+  )
+```
+
+
+```{r}
+#| output: false
+# Collect the physician supply coefficient from each model and compare with baseline.
+models <- list(
+  "Model 1: Unadjusted" = model_1,
+  "Model 2: Geographic" = model_2,
+  "Model 3: Socioeconomic" = model_3,
+  "Model 4: Fully adjusted" = model_4
+)
+
+pcp_comparison <- imap_dfr(
+  models,
+  ~ tidy(.x, conf.int = TRUE) |>
+    mutate(model = .y)
+) |>
+  filter(term == "pcp_per_10") |>
+  select(
+    model,
+    estimate,
+    std.error,
+    conf.low,
+    conf.high,
+    p.value
+  ) |>
+  mutate(
+    pct_change_from_baseline =
+      (abs(estimate) / abs(first(estimate)) - 1) * 100
+  )
+
+pcp_comparison
+```
+
+
+```{r}
+# Plot physician supply estimates and confidence intervals across nested models.
+ggplot(
+  pcp_comparison,
+  aes(
+    x = estimate,
+    y = factor(model, levels = rev(model))
+  )
+) +
+  geom_vline(
+    xintercept = 0,
+    linetype = "dashed",
+    color = "grey50"
+  ) +
+  geom_errorbar(
+    aes(
+      xmin = conf.low,
+      xmax = conf.high
+    ),
+    orientation = "y",
+    width = 0.15,
+    linewidth = 0.9,
+    color = "#176B87"
+  ) +
+  geom_point(
+    size = 3.8,
+    color = "#176B87"
+  ) +
+  geom_text(
+    aes(
+      x = conf.high,
+      label = sprintf("%.2f", estimate)
+    ),
+    hjust = -0.4,
+    size = 3.8,
+    color = "#176B87"
+  ) +
+  scale_x_continuous(
+    expand = expansion(mult = c(0.10, 0.20))
+  ) +
+  labs(
+    title = "Does the Primary Care Association Persist After Adjustment?",
+    subtitle = "Estimated association across four progressive regression models",
+    x = paste(
+      "Difference in ED visits per 1,000 beneficiaries\n",
+      "per additional 10 PCPs per 100,000 residents"
+    ),
+    y = NULL,
+    caption = paste(
+      "Sources: County Health Rankings, 2023 release;",
+      "CMS Medicare data, 2023.\n",
+      "Horizontal lines represent 95% confidence intervals."
+    )
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 15
+    ),
+    plot.subtitle = element_text(
+      color = "grey40",
+      size = 11
+    ),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.y = element_text(size = 11),
+    axis.title.x = element_text(face = "bold"),
+    plot.caption = element_text(
+      hjust = 0,
+      color = "grey50"
+    )
+  )
+```
+
+
+```{r}
+#| output: false
+# Compare model fit and incremental explained variation across specifications.
+model_performance <- imap_dfr(
+  models,
+  ~ glance(.x) |>
+    mutate(model = .y)
+) |>
+  select(
+    model,
+    nobs,
+    r.squared,
+    adj.r.squared,
+    sigma,
+    p.value
+  ) |>
+  mutate(
+    explained_pct = r.squared * 100,
+    adjusted_explained_pct = adj.r.squared * 100,
+    additional_explained_pp =
+      explained_pct - lag(explained_pct)
+  )
+
+model_performance
+```
+
+
+```{r}
+#| output: false
+# Use nested-model ANOVA to compare successive sets of predictors.
+anova(
+  model_1,
+  model_2,
+  model_3,
+  model_4
+)
+```
+
+The primary care coefficient remains negative across all four specifications. In the fully adjusted model, an additional 10 physicians per 100,000 residents is associated with 4.21 fewer ED visits per 1,000 Original Medicare beneficiaries (95% CI: −5.30 to −3.11; p < 0.001). The common-sample unadjusted estimate is −4.85. Adjusted R² increases from 2.5% to 21.8%, with the largest improvement after adding socioeconomic variables. These results suggest that physician supply is one component of a broader pattern of utilization differences, rather than the dominant explanation.
+
+
+# Robustness and Model Validation
+
+## Sensitivity to Small Beneficiary Populations
+
+County ED rates can be particularly volatile when the Original Medicare denominator is small: a few additional visits can produce a substantial change in the reported rate. To investigate whether such counties drive the primary care association, the fully adjusted specification is re-estimated using minimum beneficiary counts of 500, 1,000 and 2,000. These thresholds are exploratory rather than official reliability standards. The baseline and restricted models retain the same explanatory variables, so differences in estimates reflect changes in the analytical sample rather than changes in model specification.
+
+```{r}
+
+# Rebuild the complete-case sample with geographic identifiers and beneficiary counts.
+regression_data <- analysis_data |>
+  select(
+    fips,
+    county,
+    state,
+    ed_rate,
+    pcp_per_100k,
+    rural_pct,
+    poverty_pct,
+    uninsured_pct,
+    avg_age,
+    dual_pct,
+    original_medicare_beneficiaries
+  ) |>
+  drop_na(
+    ed_rate,
+    pcp_per_100k,
+    rural_pct,
+    poverty_pct,
+    uninsured_pct,
+    avg_age,
+    dual_pct
+  ) |>
+  mutate(
+    pcp_per_10 = pcp_per_100k / 10
+  )
+```
+
+```{r}
+# Check county and state coverage and missing beneficiary denominators.
+regression_data |>
+  summarise(
+    counties = n(),
+    states = n_distinct(state),
+    unique_counties = n_distinct(fips),
+    missing_beneficiaries = sum(
+      is.na(original_medicare_beneficiaries)
+    )
+  )
+
+```
+
+```{r}
+# Fit the fully adjusted baseline model for sensitivity comparisons.
+model_baseline <- lm(
+  ed_rate ~ pcp_per_10 +
+    rural_pct +
+    poverty_pct +
+    uninsured_pct +
+    avg_age +
+    dual_pct,
+  data = regression_data
+)
+
+tidy(model_baseline, conf.int = TRUE) |>
+  filter(term == "pcp_per_10")
+```
+
+```{r}
+# Summarize the distribution of Original Medicare beneficiary counts.
+regression_data |>
+  summarise(
+    counties = n(),
+    minimum = min(
+      original_medicare_beneficiaries, na.rm = TRUE
+    ),
+    p10 = quantile(
+      original_medicare_beneficiaries, 0.10, na.rm = TRUE
+    ),
+    p25 = quantile(
+      original_medicare_beneficiaries, 0.25, na.rm = TRUE
+    ),
+    median = median(
+      original_medicare_beneficiaries, na.rm = TRUE
+    ),
+    mean = mean(
+      original_medicare_beneficiaries, na.rm = TRUE
+    ),
+    p75 = quantile(
+      original_medicare_beneficiaries, 0.75, na.rm = TRUE
+    ),
+    p90 = quantile(
+      original_medicare_beneficiaries, 0.90, na.rm = TRUE
+    ),
+    maximum = max(
+      original_medicare_beneficiaries, na.rm = TRUE
+    )
+  ) |>
+  pivot_longer(
+    everything(),
+    names_to = "metric",
+    values_to = "value"
+  )
+```
+
+```{r}
+# Count counties below candidate beneficiary thresholds to assess sample loss.
+regression_data |>
+  summarise(
+    total_counties = n(),
+    missing_beneficiaries = sum(
+      is.na(original_medicare_beneficiaries)
+    ),
+    below_100 = sum(
+      original_medicare_beneficiaries < 100,
+      na.rm = TRUE
+    ),
+    below_250 = sum(
+      original_medicare_beneficiaries < 250,
+      na.rm = TRUE
+    ),
+    below_500 = sum(
+      original_medicare_beneficiaries < 500,
+      na.rm = TRUE
+    ),
+    below_1000 = sum(
+      original_medicare_beneficiaries < 1000,
+      na.rm = TRUE
+    ),
+    below_2000 = sum(
+      original_medicare_beneficiaries < 2000,
+      na.rm = TRUE
+    )
+  ) |>
+  pivot_longer(
+    everything(),
+    names_to = "metric",
+    values_to = "counties"
+  ) |>
+  mutate(
+    percentage = 100 * counties / nrow(regression_data)
+  )
+```
+
+```{r}
+# Refit the baseline specification after applying progressively stricter denominator thresholds.
+model_min_500 <- update(
+  model_baseline,
+  data = regression_data |>
+    filter(original_medicare_beneficiaries >= 500)
+)
+
+# Repeat the same specification with a larger minimum denominator.
+model_min_1000 <- update(
+  model_baseline,
+  data = regression_data |>
+    filter(original_medicare_beneficiaries >= 1000)
+)
+
+# Apply the strictest threshold to test sensitivity to small populations.
+model_min_2000 <- update(
+  model_baseline,
+  data = regression_data |>
+    filter(original_medicare_beneficiaries >= 2000)
+)
+```
+
+```{r}
+# Collect coefficient estimates, confidence intervals, model fit and sample retention.
+beneficiary_models <- list(
+  "Baseline: All counties" = model_baseline,
+  "At least 500 beneficiaries" = model_min_500,
+  "At least 1,000 beneficiaries" = model_min_1000,
+  "At least 2,000 beneficiaries" = model_min_2000
+)
+
+beneficiary_comparison <- imap_dfr(
+  beneficiary_models,
+  function(fitted_model, model_name) {
+
+    model_stats <- broom::glance(fitted_model)
+
+    broom::tidy(fitted_model, conf.int = TRUE) |>
+      filter(term == "pcp_per_10") |>
+      mutate(
+        model = model_name,
+        counties = model_stats$nobs,
+        adj_r_squared = model_stats$adj.r.squared
+      )
+  }
+) |>
+  select(
+    model,
+    counties,
+    estimate,
+    conf.low,
+    conf.high,
+    p.value,
+    adj_r_squared
+  ) |>
+  mutate(
+    pct_change_from_baseline =
+      100 * (estimate / first(estimate) - 1),
+    sample_retained_pct =
+      100 * counties / first(counties)
+  )
+
+beneficiary_comparison
+```
+
+```{r}
+#| fig-width: 11
+#| fig-height: 5.5
+
+# Visualize how the physician supply estimate changes across denominator thresholds.
+ggplot(
+  beneficiary_comparison,
+  aes(
+    x = estimate,
+    y = forcats::fct_rev(
+      factor(model, levels = names(beneficiary_models))
+    )
+  )
+) +
+  geom_vline(
+    xintercept = 0,
+    linetype = "dashed",
+    color = "grey50"
+  ) +
+  geom_errorbar(
+    aes(
+      xmin = conf.low,
+      xmax = conf.high
+    ),
+    orientation = "y",
+    width = 0.12,
+    linewidth = 1,
+    color = pcp_color
+  ) +
+  geom_point(
+    size = 4.5,
+    color = pcp_color
+  ) +
+  geom_text(
+    aes(
+      x = conf.high,
+      label = sprintf("%.2f", estimate)
+    ),
+    hjust = -0.25,
+    size = 4,
+    color = pcp_color
+  ) +
+  scale_x_continuous(
+    expand = expansion(mult = c(0.08, 0.20))
+  ) +
+  labs(
+    title = "Is the Primary Care Association Sensitive to Small Medicare Populations?",
+    subtitle = "Fully adjusted estimates under progressively stricter beneficiary thresholds",
+    x = paste(
+      "Difference in ED visits per 1,000 beneficiaries",
+      "per additional 10 PCPs per 100,000 residents",
+      sep = "\n"
+    ),
+    y = NULL,
+    caption = paste(
+      "Sources: County Health Rankings, 2023 release; CMS Medicare data, 2023.",
+      "Horizontal lines represent 95% confidence intervals.",
+      "All models control for geographic, socioeconomic and demographic factors.",
+      sep = "\n"
+    )
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 15
+    ),
+    plot.subtitle = element_text(
+      color = "grey40",
+      size = 11
+    ),
+    axis.title.x = element_text(face = "bold"),
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.caption = element_text(
+      hjust = 0,
+      color = "grey50"
+    ),
+    plot.title.position = "plot",
+    plot.caption.position = "plot"
+  )
+```
+
+The coefficient ranges from `r round(min(beneficiary_comparison$estimate), 2)` to `r round(max(beneficiary_comparison$estimate), 2)` ED visits per 1,000 beneficiaries for ten additional physicians per 100,000 residents. The most restrictive sample retains `r round(tail(beneficiary_comparison$sample_retained_pct, 1), 1)`% of baseline counties. `r if (all(beneficiary_comparison$conf.high < 0)) "All four conventional confidence intervals exclude zero on the negative side." else "At least one confidence interval does not establish a negative association at the conventional 95% level."` This comparison addresses sensitivity to denominator size, but cannot eliminate confounding or establish causality. Restricting the sample also changes the communities represented, so the restricted estimates should not automatically replace the baseline estimate.
+
+## State-grouped cross-validation
+
+Model fit on the original sample does not establish predictive performance elsewhere. Ten-fold cross-validation groups counties by state, ensuring that counties from a held-out state are not used to train the model for that fold. The same folds are used for all four specifications, allowing a consistent comparison. RMSE penalizes larger prediction errors more heavily, while MAE describes the average absolute error in ED visits per 1,000 beneficiaries. Predictive R-squared compares pooled held-out squared errors with variation around the overall observed mean.
+
+```{r}
+# Prepare complete cases and retain state identifiers for grouped validation.
+library(rsample)
+
+cv_data <- analysis_data |>
+  select(
+    fips,
+    state,
+    ed_rate,
+    pcp_per_100k,
+    rural_pct,
+    poverty_pct,
+    uninsured_pct,
+    avg_age,
+    dual_pct
+  ) |>
+  drop_na() |>
+  mutate(
+    pcp_per_10 = pcp_per_100k / 10
+  )
+
+cv_data |>
+  summarise(
+    counties = n(),
+    states = n_distinct(state),
+    unique_counties = n_distinct(fips)
+  )
+```
+
+```{r}
+# Set a reproducible seed and allocate entire states to cross-validation folds.
+set.seed(123)
+
+cv_folds <- group_vfold_cv(
+  cv_data,
+  group = state,
+  v = 10,
+  balance = "observations"
+)
+
+cv_folds
+```
+
+```{r}
+# Define the four regression formulas to evaluate on identical folds.
+cv_models <- list(
+  "Model 1: Primary Care" =
+    ed_rate ~ pcp_per_10,
+
+  "Model 2: Geographic" =
+    ed_rate ~ pcp_per_10 +
+    rural_pct,
+
+  "Model 3: Socioeconomic" =
+    ed_rate ~ pcp_per_10 +
+    rural_pct +
+    poverty_pct +
+    uninsured_pct,
+
+  "Model 4: Fully Adjusted" =
+    ed_rate ~ pcp_per_10 +
+    rural_pct +
+    poverty_pct +
+    uninsured_pct +
+    avg_age +
+    dual_pct
+)
+```
+
+```{r}
+# Define a function that trains on one split and predicts held-out counties.
+evaluate_model <- function(model_formula, split) {
+
+  # Extract training and testing datasets
+  train_data <- analysis(split)
+  test_data <- assessment(split)
+
+  # Fit the model using training data
+  fitted_model <- lm(
+    model_formula,
+    data = train_data
+  )
+
+  # Predict ED utilization for unseen counties
+  predictions <- predict(
+    fitted_model,
+    newdata = test_data
+  )
+
+  # Return actual and predicted values
+  tibble(
+    fips = test_data$fips,
+    state = test_data$state,
+    actual = test_data$ed_rate,
+    predicted = predictions,
+    error = actual - predicted
+  )
+}
+```
+
+```{r}
+# Apply each model to every fold and combine held-out predictions.
+cv_predictions <- imap_dfr(
+  cv_models,
+  function(model_formula, model_name) {
+
+    map2_dfr(
+      cv_folds$splits,
+      cv_folds$id,
+      function(split, fold_id) {
+
+        evaluate_model(model_formula, split) |>
+          mutate(
+            model = model_name,
+            fold = fold_id
+          )
+      }
+    )
+  }
+)
+
+glimpse(cv_predictions)
+```
+
+```{r}
+# Calculate pooled prediction errors and predictive fit by model.
+cv_results <- cv_predictions |>
+  group_by(model) |>
+  summarise(
+    counties = n(),
+
+    rmse = sqrt(mean(error^2)),
+
+    mae = mean(abs(error)),
+
+    cv_r_squared =
+      1 - sum(error^2) /
+      sum((actual - mean(actual))^2),
+
+    .groups = "drop"
+  )
+
+cv_results
+```
+
+```{r}
+# Collect in-sample model fit statistics for comparison with validation results.
+model_performance <- imap_dfr(
+  cv_models,
+  function(model_formula, model_name) {
+
+    fitted_model <- lm(
+      model_formula,
+      data = cv_data
+    )
+
+    tibble(
+      model = model_name,
+      adjusted_r_squared =
+        summary(fitted_model)$adj.r.squared
+    )
+  }
+) |>
+  left_join(
+    cv_results,
+    by = "model"
+  )
+
+model_performance
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.5
+
+# Present model performance comparisons in a formatted table.
+model_performance |>
+  select(
+    model,
+    adjusted_r_squared,
+    cv_r_squared
+  ) |>
+  pivot_longer(
+    cols = -model,
+    names_to = "metric",
+    values_to = "r_squared"
+  ) |>
+  mutate(
+    model = factor(
+      model,
+      levels = names(cv_models)
+    ),
+    metric = factor(
+      metric,
+      levels = c(
+        "adjusted_r_squared",
+        "cv_r_squared"
+      ),
+      labels = c(
+        "In-sample adjusted R²",
+        "Out-of-sample R²"
+      )
+    )
+  ) |>
+  ggplot(
+    aes(
+      x = model,
+      y = r_squared,
+      fill = metric
+    )
+  ) +
+  geom_col(
+    position = position_dodge(width = 0.75),
+    width = 0.65
+  ) +
+  geom_text(
+    aes(
+      label = scales::percent(
+        r_squared,
+        accuracy = 0.1
+      )
+    ),
+    position = position_dodge(width = 0.75),
+    vjust = -0.5,
+    size = 3.8
+  ) +
+  scale_fill_manual(
+    values = c(pcp_color, ed_color)
+  ) +
+  scale_y_continuous(
+    labels = scales::label_percent(),
+    breaks = seq(0, 0.25, 0.05),
+    expand = expansion(mult = c(0, 0.15))
+  ) +
+  scale_x_discrete(
+    labels = c(
+      "Model 1\nPrimary Care",
+      "Model 2\nGeographic",
+      "Model 3\nSocioeconomic",
+      "Model 4\nFully Adjusted"
+    )
+  ) +
+  labs(
+    title = "Do More Comprehensive Models Generalize Better?",
+    subtitle = paste(
+      "Comparing in-sample model fit with",
+      "state-grouped cross-validation performance"
+    ),
+    x = NULL,
+    y = "R²",
+    fill = NULL,
+    caption = paste(
+      "Sources: County Health Rankings, 2023 release;",
+      "CMS Medicare data, 2023.",
+      "\n10-fold state-grouped cross-validation",
+      "across 2,959 counties."
+    )
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 15
+    ),
+    plot.subtitle = element_text(
+      size = 11,
+      color = "grey40"
+    ),
+    legend.position = "top",
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.title.y = element_text(face = "bold"),
+    plot.caption = element_text(
+      hjust = 0,
+      size = 9,
+      color = "grey50"
+    ),
+    plot.title.position = "plot",
+    plot.caption.position = "plot"
+  )
+```
+
+```{r}
+
+# Present cross-validation results for the four specifications.
+cv_results |>
+  select(
+    model,
+    rmse,
+    mae,
+    cv_r_squared
+  ) |>
+  gt() |>
+  tab_header(
+    title = md("**Out-of-Sample Model Performance**"),
+    subtitle = "State-grouped 10-fold cross-validation"
+  ) |>
+  cols_label(
+    model = "Model",
+    rmse = "RMSE",
+    mae = "MAE",
+    cv_r_squared = "Predictive R²"
+  ) |>
+  fmt_number(
+    columns = c(rmse, mae),
+    decimals = 2
+  ) |>
+  fmt_percent(
+    columns = cv_r_squared,
+    decimals = 2
+  ) |>
+  tab_style(
+    style = cell_text(
+      weight = "bold",
+      color = pcp_color
+    ),
+    locations = cells_body(
+      rows = model == "Model 4: Fully Adjusted"
+    )
+  ) |>
+  tab_source_note(
+    source_note = paste(
+      "All models evaluated using the same",
+      "2,959 counties across 49 states."
+    )
+  )
+```
+
+The primary-care-only model has an out-of-sample RMSE of `r round(cv_results$rmse[match(names(cv_models)[1], cv_results$model)], 1)`, compared with `r round(cv_results$rmse[match(names(cv_models)[4], cv_results$model)], 1)` for the fully adjusted model. The lowest RMSE is achieved by `r cv_results$model[which.min(cv_results$rmse)]`. These results distinguish explanatory fit from predictive performance. State grouping is a more demanding test than randomly splitting individual counties, although it does not eliminate all geographic dependence or establish performance in future years.
+
+# Exploring the potential for change
+
+## Model-based scenario analysis
+
+To translate the adjusted coefficient into practical terms, hypothetical increases of up to 50 primary care physicians per 100,000 residents are evaluated while holding the other measured characteristics constant. These are illustrative increments, not policy targets.
+
+
+```{r}
+#| output: false
+# Extract the fully adjusted physician supply coefficient for scenario calculations.
+scenario_model <- model_4
+
+pcp_effect <- tidy(
+  scenario_model,
+  conf.int = TRUE
+) |>
+  filter(term == "pcp_per_10")
+
+pcp_effect
+```
+
+
+```{r}
+#| output: false
+# Scale the estimated association and confidence bounds across hypothetical supply increases.
+scenario_results <- tibble(
+  additional_pcp = seq(0, 50, 10)
+) |>
+  mutate(
+    predicted_ed_change =
+      (additional_pcp / 10) * pcp_effect$estimate,
+
+    conf_low =
+      (additional_pcp / 10) * pcp_effect$conf.low,
+
+    conf_high =
+      (additional_pcp / 10) * pcp_effect$conf.high
+  )
+
+scenario_results
+```
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5.5
+
+# Plot scenario estimates and uncertainty across physician supply increments.
+ggplot(
+  scenario_results,
+  aes(
+    x = additional_pcp,
+    y = predicted_ed_change
+  )
+) +
+  geom_ribbon(
+    aes(
+      ymin = conf_low,
+      ymax = conf_high
+    ),
+    fill = pcp_color,
+    alpha = 0.15
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "grey50"
+  ) +
+  geom_line(
+    color = pcp_color,
+    linewidth = 1.2
+  ) +
+  geom_point(
+    color = pcp_color,
+    size = 3.5
+  ) +
+geom_text(
+  aes(
+    label = if_else(
+      additional_pcp == 0,
+      "0",
+      sprintf("%.1f", predicted_ed_change)
+    )
+  ),
+  vjust = -1,
+  size = 3.8,
+  color = pcp_color
+) +
+  scale_x_continuous(
+    breaks = seq(0, 50, 10)
+  ) +
+  scale_y_continuous(
+    breaks = seq(-30, 0, 5),
+    expand = expansion(mult = c(0.05, 0.15))
+  ) +
+  labs(
+    title = "Greater Primary Care Supply Corresponds to Lower Predicted ED Utilization",
+    subtitle = paste(
+      "Hypothetical physician supply increases, holding other measured characteristics constant"
+    ),
+    x = "Additional primary care physicians per 100,000 residents",
+    y = "Predicted change in ED visits\nper 1,000 Original Medicare beneficiaries",
+    caption = paste(
+      "Sources: County Health Rankings, 2023 release;",
+      "CMS Medicare data, 2023.",
+      "\nShaded area represents the 95% confidence interval",
+      "for the estimated mean rate difference.",
+      "\nEstimates represent model-based associations,",
+      "not established causal effects."
+    )
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 15
+    ),
+    plot.subtitle = element_text(
+      color = "grey40",
+      size = 11
+    ),
+    axis.title = element_text(face = "bold"),
+    panel.grid.minor = element_blank(),
+    plot.caption = element_text(
+      hjust = 0,
+      size = 9,
+      color = "grey50"
+    ),
+    plot.title.position = "plot",
+    plot.caption.position = "plot"
+  )
+```
+
+
+An increase of 50 physicians corresponds to approximately 21 fewer predicted ED visits per 1,000 beneficiaries (95% CI for the mean difference: −26.51 to −15.56), equivalent to about 3.5% of the median county rate. The estimate illustrates the magnitude of the modeled association rather than a proven effect of hiring physicians.
+
+## Interactive scenario explorer
+
+Use the slider to explore the estimated rate difference. The interval reflects coefficient uncertainty, not a prediction interval for an individual county.
+
+
+```{r}
+#| echo: false
+#| results: asis
+# Generate an interactive slider using the fitted coefficient and confidence bounds.
+cat(sprintf('<div style="border:1px solid #d6dce0;padding:18px;border-radius:8px;max-width:650px"><label for="pcp-slider"><strong>Additional PCPs per 100,000 residents</strong></label><br><input id="pcp-slider" type="range" min="0" max="50" step="5" value="30" style="width:100%%"><p>Additional physicians: <strong id="pcp-value"></strong></p><p>Predicted ED rate difference: <strong id="pcp-result"></strong> visits per 1,000 Original Medicare beneficiaries</p><p>95%% confidence interval: <span id="pcp-ci"></span></p><small>Model-based association, not a causal effect.</small></div><script>(function(){const s=document.getElementById("pcp-slider");function update(){const n=Number(s.value);document.getElementById("pcp-value").textContent=n;document.getElementById("pcp-result").textContent=(n/10*(%f)).toFixed(2);document.getElementById("pcp-ci").textContent=(n/10*(%f)).toFixed(2)+" to "+(n/10*(%f)).toFixed(2);}s.addEventListener("input",update);update();})();</script>',pcp_effect$estimate,pcp_effect$conf.low,pcp_effect$conf.high))
+```
+
+# Findings and implications
+
+Greater primary care physician availability is associated with lower ED utilization across U.S. counties, even after adjustment for measured geographic, socioeconomic and beneficiary characteristics. However, the association is weak and physician supply alone has limited explanatory power. Socioeconomic and beneficiary characteristics substantially improve model performance, suggesting that healthcare utilization is shaped by multiple interconnected factors.
+
+For the broader investigation of differences in ED utilization, these results suggest that physician supply is informative but insufficient as a standalone explanation. A county with low observed ED use may still have substantial unmet healthcare needs. Resource planning should therefore distinguish observed utilization from access and consider the local population and service environment before interpreting a low rate as a favorable outcome.
+
+The geographic concentration of limited physician supply highlights the importance of rural communities in resource planning. Expanding primary care may be worth investigating alongside affordability, transportation, service availability and other barriers. The scenario analysis suggests a modest potential difference in utilization, but cannot establish the effectiveness of any intervention.
+
+## Limitations and moving beyond correlation
+
+This cross-sectional county-level analysis cannot determine whether changes in physician supply cause changes in ED use. Reverse causation, unmeasured confounding, differences in hospital availability and spatial dependence may affect the estimates. Conventional confidence intervals do not explicitly account for spatial correlation. County-level relationships cannot be assumed to describe individual patients, and the outcome covers Original Medicare rather than the full population. The scenario assumes a linear relationship and may extrapolate beyond observed supply levels.
+
+A stronger causal design would require longitudinal data and an identifiable change in physician supply, such as a documented clinic opening or workforce program. A difference-in-differences analysis could compare changes in ED utilization in affected counties with comparable unaffected counties, after examining pre-intervention trends. Such data and intervention timing are not established in this analysis, so no causal estimate is claimed.
+
+# Sources
+
+- County Health Rankings & Roadmaps, 2023 analytic data release (`analytic_data2023.csv`).
+- Centers for Medicare & Medicaid Services, 2023 Medicare geographic utilization data (`medicare_county_2023.csv`).
+
+# Appendix: Supporting analyses
+
+The following supplementary analyses provide additional context for the findings presented in the main report. They examine extreme observations and geographic differences in greater detail, supporting a more comprehensive understanding of primary care availability and emergency department utilization.
+
+## Extreme physician supply and ED utilization
+
+
+```{r}
+# List counties with the highest observed physician supply.
+analysis_data |>
+  slice_max(
+    pcp_per_100k,
+    n = 10,
+    with_ties = FALSE
+  ) |>
+  select(
+    county,
+    state,
+    population,
+    pcp_per_100k,
+    rural_pct,
+    ed_rate
+  ) |>
+  gt() |>
+  tab_header(
+    title = "Counties with the Highest Physician Availability"
+  ) |>
+  cols_label(
+    county = "County",
+    state = "State",
+    population = "Population",
+    pcp_per_100k = "PCPs per 100K",
+    rural_pct = "Rural (%)",
+    ed_rate = "ED visits per 1,000"
+  ) |>
+  fmt_number(
+    columns = c(pcp_per_100k, rural_pct, ed_rate),
+    decimals = 1
+  ) |>
+  fmt_number(
+    columns = population,
+    decimals = 0
+  )
+```
+This table identifies the ten counties with the highest primary care physician availability per 100,000 residents. Comparing their population, rurality and ED utilization provides additional context for understanding whether greater physician availability consistently corresponds to lower emergency department utilization.
+
+```{r}
+# List counties with the highest observed ED utilization.
+analysis_data |>
+  slice_max(
+    ed_rate,
+    n = 10,
+    with_ties = FALSE
+  ) |>
+  select(
+    county,
+    state,
+    population,
+    original_medicare_beneficiaries,
+    ed_rate,
+    pcp_per_100k,
+    rural_pct,
+    poverty_pct
+  ) |>
+  gt() |>
+  tab_header(
+    title = "Counties with the Highest ED Utilization"
+  ) |>
+  cols_label(
+    county = "County",
+    state = "State",
+    population = "Population",
+    original_medicare_beneficiaries = "Original Medicare beneficiaries",
+    ed_rate = "ED visits per 1,000",
+    pcp_per_100k = "PCPs per 100K",
+    rural_pct = "Rural (%)",
+    poverty_pct = "Child poverty (%)"
+  ) |>
+  fmt_number(
+    columns = c(
+      population,
+      original_medicare_beneficiaries
+    ),
+    decimals = 0
+  ) |>
+  fmt_number(
+    columns = c(
+      ed_rate,
+      pcp_per_100k,
+      rural_pct,
+      poverty_pct
+    ),
+    decimals = 1
+  ) |>
+  data_color(
+    columns = ed_rate,
+    palette = c("#FBE9E2", "#C65D3B")
+  )
+```
+This table examines the ten counties with the highest ED utilization rates alongside their physician availability, rurality, child poverty and Medicare beneficiary population. These characteristics help contextualize extreme utilization rates and identify potential contributing factors beyond primary care supply.
+
+```{r}
+# List counties with the lowest observed ED utilization.
+analysis_data |>
+  slice_min(
+    ed_rate,
+    n = 10,
+    with_ties = FALSE
+  ) |>
+  select(
+    county,
+    state,
+    population,
+    original_medicare_beneficiaries,
+    ed_rate,
+    pcp_per_100k,
+    rural_pct,
+    poverty_pct
+  ) |>
+  gt() |>
+  tab_header(
+    title = "Counties with the Lowest ED Utilization"
+  ) |>
+  cols_label(
+    county = "County",
+    state = "State",
+    population = "Population",
+    original_medicare_beneficiaries = "Original Medicare beneficiaries",
+    ed_rate = "ED visits per 1,000",
+    pcp_per_100k = "PCPs per 100K",
+    rural_pct = "Rural (%)",
+    poverty_pct = "Child poverty (%)"
+  ) |>
+  fmt_number(
+    columns = c(
+      population,
+      original_medicare_beneficiaries
+    ),
+    decimals = 0
+  ) |>
+  fmt_number(
+    columns = c(
+      ed_rate,
+      pcp_per_100k,
+      rural_pct,
+      poverty_pct
+    ),
+    decimals = 1
+  ) |>
+  data_color(
+    columns = ed_rate,
+    palette = c("#176B87", "#E3F1F5")
+  )
+```
+All ten counties with the lowest recorded ED utilization are located in Alaska. These exceptionally low rates should be interpreted cautiously, as geographic isolation, transportation barriers and limited healthcare infrastructure may restrict access to emergency services rather than indicate lower healthcare needs.
+
+## ED utilization by rurality
+
+
+```{r}
+#| fig-width: 10
+#| fig-height: 6
+
+# Compare ED rate distributions across rurality groups in the appendix.
+analysis_data |>
+  filter(!is.na(rurality_group)) |>
+  ggplot(
+    aes(
+      x = rurality_group,
+      y = ed_rate
+    )
+  ) +
+  geom_violin(
+    fill = ed_color,
+    alpha = 0.45,
+    color = ed_color,
+    trim = TRUE
+  ) +
+  geom_boxplot(
+    width = 0.15,
+    fill = "white",
+    outlier.shape = NA
+  ) +
+  stat_summary(
+    fun = median,
+    geom = "point",
+    color = pcp_color,
+    size = 3
+  ) +
+  geom_hline(
+    yintercept = median(analysis_data$ed_rate),
+    linetype = "dashed",
+    color = "grey50"
+  ) +
+  scale_y_continuous(
+    labels = label_comma()
+  ) +
+  scale_x_discrete(
+    labels = c(
+      "Predominantly\nurban",
+      "Mixed,\nurban-leaning",
+      "Mixed,\nrural-leaning",
+      "Predominantly\nrural"
+    )
+  ) +
+  labs(
+    title = "Emergency Department Utilization Across the Rural–Urban Spectrum",
+    subtitle = "Comparing county-level ED utilization by rural population share",
+    x = NULL,
+    y = "ED visits per 1,000 Original Medicare beneficiaries",
+    caption = paste(
+      "Sources: County Health Rankings, 2023 release; CMS Medicare data, 2023.",
+      "\nDashed line represents the overall county median.",
+      "\nRurality categories are exploratory."
+    )
+  ) +
+  theme_report
+```
+The violin and box plots illustrate the distribution, median and variability of ED utilization across four rurality categories. The substantial overlap between groups suggests that rurality alone does not explain differences in emergency department utilization, reinforcing the importance of considering additional explanatory factors.

@@ -1,0 +1,45 @@
+<!doctype html><html><meta charset="utf-8"><body><pre>── Data Summary ────────────────────────
+                           Values       
+Name                       analysis_data
+Number of rows             2982         
+Number of columns          15           
+_______________________                 
+Column type frequency:                  
+  character                3            
+  numeric                  12           
+________________________                
+Group variables            None         
+
+── Variable type: character ────────────────────────────────────────────────────
+  skim_variable n_missing complete_rate min max empty n_unique whitespace
+1 fips                  0             1   5   5     0     2982          0
+2 county                0             1  10  33     0     1792          0
+3 state                 0             1   2   2     0       49          0
+
+── Variable type: numeric ──────────────────────────────────────────────────────
+   skim_variable                   n_missing complete_rate     mean        sd
+ 1 pcp_per_100k                            0         1         53.8     36.5 
+ 2 population                              0         1     109576.  340029.  
+ 3 rural_pct                               5         0.998     57.1     31.0 
+ 4 age65_pct                               0         1         20.0      4.74
+ 5 uninsured_pct                           0         1         13.8      6.06
+ 6 poverty_pct                             0         1         19.9      8.28
+ 7 ed_rate                                 0         1        603.     112.  
+ 8 ed_user_pct                             0         1         29.8      3.71
+ 9 total_beneficiaries                     0         1      22487.   60044.  
+10 original_medicare_beneficiaries         0         1       9349.   22164.  
+11 avg_age                                 0         1         72.7      1.23
+12 dual_pct                               19         0.994     15.6      7.11
+       p0      p25     p50     p75      p100 hist 
+ 1   0       30.1     46.6    70.7     576.  ▇▁▁▁▁
+ 2 340    12340.   27941   73044.  9829544   ▇▁▁▁▁
+ 3   0       32.3     57.7    82.7     100   ▅▅▆▆▇
+ 4   5.07    16.9     19.5    22.5      58.2 ▂▇▁▁▁
+ 5   2.64     9.15    12.4    17.5      44.5 ▇▇▃▁▁
+ 6   2.8     13.7     19.0    24.6      58.5 ▅▇▃▁▁
+ 7  63.7    535.     602.    671.     1535.  ▁▇▃▁▁
+ 8   3.38    27.7     30.1    32.2      41.8 ▁▁▂▇▁
+ 9  55     3154     6976   17760.  1678944   ▇▁▁▁▁
+10  22     1629     3205    7819    542792   ▇▁▁▁▁
+11  66       72       73      73        77   ▁▁▅▇▁
+12   2.05    10.6     14.3    19.1      63.4 ▇▇▁▁▁</pre></body></html>
