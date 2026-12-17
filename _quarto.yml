@@ -12,8 +12,6 @@ website:
     search: false
     left:
       - href: index.qmd
-        text: "Home"
-      - href: index.qmd
         text: "About Me"
       - href: mp01.qmd
         text: "Mini Project 1"
