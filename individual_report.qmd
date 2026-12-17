@@ -333,8 +333,8 @@ visual_output <- tibble(
 ) |>
   mutate(share = counties / nrow(county_merged)) |>
   gt() |>
-  tab_header(title = "Analytical sample and retention") |>
-  cols_label(stage = "Stage", counties = "Counties", share = "Share of matched counties") |>
+  tab_header(title = md("**Analytical sample and retention**")) |>
+  cols_label(stage = md("**Stage**"), counties = md("**Counties**"), share = md("**Share of matched counties**")) |>
   fmt_number(columns = counties, decimals = 0) |>
   fmt_percent(columns = share, decimals = 2)
 
