@@ -2532,3 +2532,9 @@ save_visual(visual_output, "appendix_rurality_chart")
 ```
 
 The distributions overlap across rurality groups, suggesting that rurality alone does not explain differences in ED use.
+
+# AI Usage Statement
+
+::: {.callout-note title="AI Usage Statement" collapse="true"}
+
+ChatGPT and Gemini were used to help write and correct the code/syntax in this project. Additionally, ChatGPT and Gemini were used to brainstorm ideas on different ways to analyze open-ended questions. All non-code text was generated without the use of any Generative AI tools. 
